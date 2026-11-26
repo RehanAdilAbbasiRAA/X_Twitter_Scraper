@@ -1,0 +1,47 @@
+:root {
+  --bg: #0b0f19;
+  --text: #cbd5e1;
+  --text-strong: #f1f5f9;
+  --text-muted: #94a3b8;
+  --surface: rgba(15, 23, 42, 0.75);
+  --surface-solid: #0f172a;
+  --surface-input: rgba(15, 23, 42, 0.9);
+  --border: rgba(51, 65, 85, 0.5);
+  --border-strong: #334155;
+  --divider: #1e293b;
+  --sky: #38bdf8;
+  --sky-strong: #0ea5e9;
+  --sky-soft: #7dd3fc;
+  --rose: #f43f5e;
+  --rose-soft: #fda4af;
+  --emerald: #10b981;
+  --emerald-soft: #6ee7b7;
+  --purple: #a855f7;
+  --purple-soft: #d8b4fe;
+  --amber: #fbbf24;
+  --cyan: #06b6d4;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.glass-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+  border-radius: 12px;
+}
+
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+@media print {
+  .no-print { display: none !important; }
+}

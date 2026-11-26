@@ -1,0 +1,26 @@
+{
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8001
+  },
+  "scrape": {
+    "db_file": "data/twscrape.db",
+    "request_delay_min": 1.2,
+    "request_delay_max": 2.8,
+    "max_retries": 3,
+    "rate_limit_cooldown_sec": 15,
+    "default_limit": 100,
+    "max_limit": 1000
+  },
+  "ollama": {
+    "enabled": true,
+    "host": "http://localhost:11434",
+    "model": "llama3.2",
+    "max_parallel": 3,
+    "timeout_sec": 300,
+    "keep_alive": "30m"
+  },
+  "cache": {
+    "ttl_seconds": 900
+  }
+}

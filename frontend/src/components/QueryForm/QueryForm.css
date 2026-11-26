@@ -1,0 +1,38 @@
+.query { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.query__top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.query__heading { font-size: 12px; font-weight: 700; color: var(--sky); text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 8px; }
+.query__discover {
+  display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer;
+  background: #0f172a; padding: 6px 12px; border-radius: 8px; border: 1px solid #334155;
+}
+.query__discover b { color: var(--sky); font-weight: 600; }
+
+.query__form { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; align-items: end; }
+.query__field--handles { grid-column: span 6; }
+.query__field--limit { grid-column: span 3; }
+.query__field--submit { grid-column: span 3; }
+.query__label { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 500; color: var(--text-muted); }
+
+.query__input, .query__select {
+  width: 100%; background: var(--surface-input); border: 1px solid rgba(51, 65, 85, 0.8);
+  border-radius: 8px; padding: 8px 14px; font-size: 14px; color: var(--text-strong);
+}
+.query__input:focus, .query__select:focus { outline: none; border-color: var(--sky-strong); }
+.query__select { color: var(--sky); font-weight: 700; padding: 8px 12px; }
+
+.query__submit {
+  width: 100%; display: flex; justify-content: center; align-items: center; gap: 8px;
+  background: var(--sky-strong); color: #020617; font-weight: 700; font-size: 14px;
+  padding: 9px 16px; border: 0; border-radius: 8px; cursor: pointer;
+  box-shadow: 0 10px 15px -3px rgba(14, 165, 233, 0.2); transition: background 0.15s;
+}
+.query__submit:hover:not(:disabled) { background: var(--sky); }
+.query__submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+@media (max-width: 768px) {
+  .query__field--handles, .query__field--limit, .query__field--submit { grid-column: span 12; }
+}
+
+.query__options { display: flex; flex-wrap: wrap; gap: 8px 16px; padding-top: 4px; border-top: 1px solid var(--divider); }
+.query__option { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text); cursor: pointer; padding-top: 10px; }
+.query__option--warn { color: var(--amber); }

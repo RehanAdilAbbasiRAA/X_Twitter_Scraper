@@ -1,0 +1,14 @@
+.graph { padding: 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.graph__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--divider); }
+.graph__title { margin: 0; font-size: 12px; font-weight: 700; color: #e2e8f0; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 8px; }
+.graph__title i { color: var(--sky); }
+.graph__sub { margin: 2px 0 0; font-size: 11px; color: var(--text-muted); }
+.graph__tag { font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 4px; background: var(--divider); color: var(--text); border: 1px solid var(--border-strong); white-space: nowrap; }
+.graph__canvas-wrap { position: relative; min-height: 380px; display: flex; align-items: center; justify-content: center; }
+.graph__canvas { width: 100%; }
+.graph__legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--text-muted); padding-top: 12px; border-top: 1px solid rgba(30, 41, 59, 0.8); }
+.graph__legend > div { display: flex; align-items: center; gap: 8px; }
+.graph__dot { width: 12px; height: 4px; border-radius: 2px; display: inline-block; }
+.graph__dot--hostile { background: var(--rose); }
+.graph__dot--friendly { background: var(--emerald); }
+.graph__dot--neutral { background: var(--sky); }

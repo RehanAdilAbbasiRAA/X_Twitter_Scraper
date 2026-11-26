@@ -1,0 +1,16 @@
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.stats__card { padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.stats__head { display: flex; justify-content: space-between; align-items: flex-start; font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.stats__icon { font-size: 16px; }
+.stats__icon--sky { color: var(--sky); }
+.stats__icon--rose { color: #fb7185; }
+.stats__icon--purple { color: #c084fc; }
+.stats__value { font-size: 30px; font-weight: 900; color: var(--text-strong); }
+.stats__tag { font-size: 18px; font-weight: 700; color: var(--purple-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stats__sub { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stats__sub--sky { color: var(--sky); }
+.stats__pills { display: flex; gap: 8px; flex-wrap: wrap; }
+.stats__pill { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 4px; cursor: pointer; font-family: inherit; }
+.stats__pill--hostile { background: rgba(244, 63, 94, 0.2); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.3); }
+.stats__pill--friendly { background: rgba(16, 185, 129, 0.2); color: var(--emerald-soft); border: 1px solid rgba(16, 185, 129, 0.3); }
+

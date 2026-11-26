@@ -1,0 +1,44 @@
+{
+  "_comment": "twscrape account pool. Each account needs valid auth_token + ct0 cookies to be usable.",
+  "accounts": [
+    {
+      "username": "my_account",
+      "password": "dummy_pass",
+      "email": "dummy@email.com",
+      "email_password": "dummy_pass",
+      "cookies": {
+        "auth_token": "14060235efbb8e34b3e9a51a8e0e78cfe9cf86f8",
+        "ct0": "4c28a5144f03a0c609b3b1cb1f1d8bb3ec4cbc39db9398db3284b865b636e0d17c72bef546c2896c5011312ac78a58a3d5a907fd4f9bdf96446d57e2e2facad9b91a4ff9c7919a58d93baa523d9d1c37"
+      },
+      "proxy": null,
+      "active": true,
+      "mfa_code": null
+    },
+    {
+      "username": "n0tgpt",
+      "password": "Pakistan@@512",
+      "email": "n0tgpt@proton.me",
+      "email_password": "Pakistan@@512",
+      "cookies": {
+        "auth_token": "100c05d3e3412f762dbcd01cf539412e07451063",
+        "ct0": "248b91d34cafacf9868f92faa911a695c6992dccaad0cdd3bb26b76bea302757d41ea5298037187f9d13683da85c2c1c73bebb79f4a544b6060e4c9de783d622192662ab0b1a20f79d143d509b2ab5d5"
+      },
+      "proxy": null,
+      "active": true,
+      "mfa_code": null
+    },
+    {
+      "username": "n0tgpt1",
+      "password": "Pakistan@@512",
+      "email": "n0tgpt1@proton.me",
+      "email_password": "Pakistan@@512",
+      "cookies": {
+        "auth_token": "e9d2b5ec0edd2b5b43057990560a11514c7f4ca0",
+        "ct0": "6e221259832370b6ec10542b86caf1f589b3f881ee766d34908812beeec8c6cc071c00b8f1c94eed5b5bfaf464d3a3a14d85a8dbefe01188898d368c4f8ddb7721f3c556e68155c4d5e6006eb8d6fe08"
+      },
+      "proxy": null,
+      "active": true,
+      "mfa_code": null
+    }
+  ]
+}

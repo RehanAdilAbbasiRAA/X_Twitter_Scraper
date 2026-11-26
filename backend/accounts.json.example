@@ -1,0 +1,13 @@
+{
+  "accounts": [
+    {
+      "username": "your_x_username",
+      "password": "_",
+      "email": "_",
+      "email_password": "_",
+      "cookies": "auth_token=...; ct0=...",
+      "proxy": null,
+      "active": true
+    }
+  ]
+}

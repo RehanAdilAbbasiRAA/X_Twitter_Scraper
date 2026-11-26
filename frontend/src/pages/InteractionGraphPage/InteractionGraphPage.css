@@ -1,0 +1,10 @@
+.ig-page { min-height: 100vh; max-width: 80rem; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+.ig-page__main { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; }
+.ig-page__graph { grid-column: span 8; min-width: 0; display: flex; }
+.ig-page__inspector { grid-column: span 4; min-width: 0; display: flex; }
+.ig-page__graph > *, .ig-page__inspector > * { flex: 1; }
+
+@media (max-width: 1024px) {
+  .ig-page__graph, .ig-page__inspector { grid-column: span 12; }
+}
+.ig-page__graph--full { grid-column: span 12; }

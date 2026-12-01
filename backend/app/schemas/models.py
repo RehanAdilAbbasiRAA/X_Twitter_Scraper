@@ -18,6 +18,7 @@ class AnalysisOptions(BaseModel):
     top_n: int = 5                 # interactors kept per target in `graph` (UI recomputes its own)
     fetch_replies: bool = True     # who commented under target's posts
     fetch_retweeters: bool = False # who reposted target's posts
+    pair_limit: Optional[int] = None  # tweets read per direction in `from:a @b` (None = config pair_search_limit)
     pair_search: bool = True       # `from:a @b` search between targets (needs 2+ handles)
     include_timeline: bool = True  # target's OWN posts: mentions / replies / reposts made by target (no extra calls)
     with_sentiment: bool = True    # false = keyword stance only (no Ollama)

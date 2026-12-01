@@ -20,6 +20,7 @@ def analysis_options(
     fetch_replies: bool = True,
     fetch_retweeters: bool = False,
     pair_search: bool = True,
+    pair_limit: Optional[int] = Query(None, description="tweets read per direction in the A<->B search"),
     include_timeline: bool = Query(True, description="target's own mentions/replies/reposts (no extra calls)"),
     with_sentiment: bool = True,
     refresh: bool = Query(False, description="ignore cache, scrape again"),
@@ -29,7 +30,7 @@ def analysis_options(
     return AnalysisOptions(
         handles=parse_handles(handles), posts_limit=limit, replies_per_post=replies_per_post,
         replies_max_posts=replies_max_posts, retweeter_limit=retweeter_limit, top_n=top_n,
-        fetch_replies=fetch_replies, fetch_retweeters=fetch_retweeters, pair_search=pair_search,
+        fetch_replies=fetch_replies, fetch_retweeters=fetch_retweeters, pair_search=pair_search, pair_limit=pair_limit,
         include_timeline=include_timeline, with_sentiment=with_sentiment, refresh=refresh,
         cache_only=cache_only,
     )

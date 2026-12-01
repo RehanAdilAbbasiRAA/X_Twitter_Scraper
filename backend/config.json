@@ -16,7 +16,9 @@
     "max_users_per_request": 10,
     "replies_max_posts": 10,
     "pair_search_limit": 100,
-    "topup_posts": 20
+    "topup_posts": 20,
+    "est_seconds_light": 6,
+    "est_seconds_thread": 14
   },
   "features": {
     "replies": true,

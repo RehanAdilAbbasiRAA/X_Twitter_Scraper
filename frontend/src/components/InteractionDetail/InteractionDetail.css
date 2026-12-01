@@ -25,3 +25,6 @@
 .idet__links { display: flex; gap: 12px; align-items: center; }
 .idet__links a { color: var(--sky); text-decoration: none; }
 .idet__links a:hover { text-decoration: underline; }
+.idet__tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.idet__tabs button { background: #0f172a; color: var(--text-muted); border: 1px solid var(--border-strong); border-radius: 999px; padding: 4px 12px; font-size: 12px; cursor: pointer; font-family: inherit; }
+.idet__tabs button.on { color: var(--sky-soft); border-color: var(--sky-strong); background: rgba(14, 165, 233, 0.1); }

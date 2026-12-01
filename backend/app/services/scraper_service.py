@@ -136,9 +136,14 @@ class ScraperService:
         return (user_to_dict(user) if user else None), ok
 
     async def posts(self, user_id: str, limit: int) -> tuple[list[dict], bool]:
+        """Target's timeline = own posts + reposts + REPLIES the target wrote (X "Posts & replies" tab).
+        That tab also returns the parent tweet of each reply (written by other people): drop those."""
         res, ok = await self._call(
-            f"posts {user_id}", lambda: gather(self.get_api().user_tweets(int(user_id), limit=limit)))
-        return ([tweet_to_dict(t) for t in res] if ok else []), ok
+            f"posts {user_id}", lambda: gather(self.get_api().user_tweets_and_replies(int(user_id), limit=limit)))
+        if not ok:
+            return [], False
+        rows = [tweet_to_dict(t) for t in res]
+        return [r for r in rows if r["user_id"] == str(user_id)], True
 
     async def replies(self, post_id: str, limit: int) -> tuple[list[dict], bool]:
         res, ok = await self._call(

@@ -1,6 +1,6 @@
 import Notices from '../Notices/Notices.jsx'
 import { visibleOptions } from '../../config/options.js'
-import { POST_LIMIT_OPTIONS, REPLIES_PER_POST_OPTIONS, REPLIES_POSTS_OPTIONS } from '../../utils/constants.js'
+import { PAIR_LIMIT_OPTIONS, POST_LIMIT_OPTIONS, REPLIES_PER_POST_OPTIONS, REPLIES_POSTS_OPTIONS } from '../../utils/constants.js'
 import './QueryForm.css'
 
 const capped = (list, max) => list.filter((o) => o.value <= max)
@@ -57,7 +57,7 @@ export default function QueryForm({
         </div>
 
         <div className="query__field query__field--limit">
-          <label className="query__label">Posts per user</label>
+          <label className="query__label">Timeline items per user</label>
           <select className="query__select" value={postLimit} onChange={(e) => set({ postLimit: Number(e.target.value) })}>
             {capped(POST_LIMIT_OPTIONS, scrape.max_limit).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
@@ -88,6 +88,18 @@ export default function QueryForm({
         ))}
       </div>
 
+      {options.pairSearch && handleCount >= 2 && features.pair_search !== false && (
+        <div className="query__sub">
+          <div className="query__field">
+            <label className="query__label">Direct A ↔ B: tweets read each way</label>
+            <select className="query__select query__select--sm" value={form.pairLimit} onChange={(e) => set({ pairLimit: Number(e.target.value) })}>
+              {capped(PAIR_LIMIT_OPTIONS, scrape.max_limit).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </div>
+          <p className="query__note">Independent of "Timeline items": this search looks at ALL their tweets, not only the recent ones scraped above.</p>
+        </div>
+      )}
+
       {options.fetchReplies && features.replies !== false && (
         <div className="query__sub">
           <div className="query__field">
@@ -116,7 +128,7 @@ export default function QueryForm({
           <i className="fa-solid fa-gauge-high" />{' '}
           {plan.estimated_calls === 0
             ? 'Everything is in MongoDB: 0 X calls needed.'
-            : `Needs about ${plan.estimated_calls} X call${plan.estimated_calls > 1 ? 's' : ''} (~${plan.estimated_seconds}s minimum). The rest comes from MongoDB.`}
+            : `Needs about ${plan.estimated_calls} X call${plan.estimated_calls > 1 ? 's' : ''} (about ${plan.estimated_seconds >= 90 ? `${Math.round(plan.estimated_seconds / 60)} min` : `${plan.estimated_seconds}s`}, X speed varies; Ollama stance adds more). The rest comes from MongoDB.`}
         </div>
       )}
     </section>

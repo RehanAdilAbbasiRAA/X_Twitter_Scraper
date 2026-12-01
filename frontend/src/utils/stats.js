@@ -33,3 +33,10 @@ export function filterByHandles(rows, handles) {
   const [a, b] = handles
   return rows.filter((r) => (r.sender === a && r.recipient === b) || (r.sender === b && r.recipient === a))
 }
+
+/** direction 'a>b' = only rows where a is sender and b is recipient. */
+export function filterByDirection(rows, direction) {
+  if (!direction) return rows
+  const [a, b] = direction.split('>')
+  return rows.filter((r) => r.sender === a && r.recipient === b)
+}

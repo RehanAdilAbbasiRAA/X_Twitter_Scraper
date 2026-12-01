@@ -6,8 +6,11 @@
 .stats__icon--rose { color: #fb7185; }
 .stats__icon--purple { color: #c084fc; }
 .stats__value { font-size: 30px; font-weight: 900; color: var(--text-strong); }
-.stats__tag { font-size: 18px; font-weight: 700; color: var(--purple-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.stats__sub { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stats__value small { font-size: 14px; font-weight: 600; color: var(--text-muted); }
+.stats__card--wide { grid-column: span 2; }
+@media (max-width: 700px) { .stats__card--wide { grid-column: span 1; } }
+.stats__tag { font-size: 18px; font-weight: 700; color: var(--purple-soft); }
+.stats__sub { font-size: 11px; color: var(--text-muted); line-height: 1.45; white-space: normal; word-break: break-word; }
 .stats__sub--sky { color: var(--sky); }
 .stats__pills { display: flex; gap: 8px; flex-wrap: wrap; }
 .stats__pill { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 4px; cursor: pointer; font-family: inherit; }

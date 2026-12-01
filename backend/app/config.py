@@ -22,7 +22,7 @@ REQUIRED = {
     "cors_origins": None,
     "scrape": ["request_delay_min", "request_delay_max", "max_retries", "rate_limit_cooldown_sec",
                "default_limit", "max_limit", "max_replies_per_post", "max_replies_max_posts", "max_top_n",
-               "max_users_per_request", "replies_max_posts", "pair_search_limit", "topup_posts"],
+               "max_users_per_request", "replies_max_posts", "pair_search_limit", "topup_posts", "est_seconds_light", "est_seconds_thread"],
     "features": ["replies", "retweeters", "pair_search", "sentiment", "ollama_inspector", "interactors",
                  "stats_cards", "interaction_logs"],
     "ollama": ["enabled", "host", "model", "max_parallel", "timeout_sec", "keep_alive"],

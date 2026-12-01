@@ -33,9 +33,10 @@ def _pick(posts: list[dict], key: str, k: int) -> list[dict]:
     return sorted(posts, key=lambda p: (-p[key], p["id"]))[:k]
 
 
-def _row(id_, ts, sender, recipient, typ, content, url, post_id=None) -> dict:
+def _row(id_, ts, sender, recipient, typ, content, url, post_id=None, source="timeline") -> dict:
+    """source: timeline | replies | retweeters | pair  (UI uses it to show/hide groups without a new request)."""
     return {"id": id_, "timestamp": ts, "sender": sender, "recipient": recipient, "type": typ,
-            "content": content, "tweet_url": url, "post_id": post_id}
+            "content": content, "tweet_url": url, "post_id": post_id, "sources": [source]}
 
 
 def needs_posts(opts: AnalysisOptions) -> bool:
@@ -161,13 +162,13 @@ class AnalysisService:
         if opts.include_timeline:
             for p in posts:
                 if p["is_retweet"] and p["rt_author"] and p["rt_author"] != h:
-                    rows.append(_row(p["id"], p["date"], h, p["rt_author"], "Retweet", p["text"], p["url"], p["id"]))
+                    rows.append(_row(p["id"], p["date"], h, p["rt_author"], "Retweet", p["text"], p["url"], p["id"], "timeline"))
                 elif p["reply_to"] and p["reply_to"] != h:
-                    rows.append(_row(p["id"], p["date"], h, p["reply_to"], "Direct Reply", p["text"], p["url"], p["id"]))
+                    rows.append(_row(p["id"], p["date"], h, p["reply_to"], "Direct Reply", p["text"], p["url"], p["id"], "timeline"))
                 elif not p["is_retweet"]:
                     for m in dict.fromkeys(p["mentions"]):
                         if m != h:
-                            rows.append(_row(p["id"], p["date"], h, m, "Mention", p["text"], p["url"], p["id"]))
+                            rows.append(_row(p["id"], p["date"], h, m, "Mention", p["text"], p["url"], p["id"], "timeline"))
 
         originals = [p for p in posts if not p["is_retweet"] and not p["reply_to"]]
 
@@ -188,7 +189,7 @@ class AnalysisService:
                         continue  # owner's own thread replies
                     users.setdefault(r["sender"], {"name": r.get("name") or r["sender"], "avatar": r.get("avatar", "")})
                     rows.append(_row(r["id"], r["date"], r["sender"], r["reply_to"] or h, "Direct Reply",
-                                     r["text"], r["url"], p["id"]))
+                                     r["text"], r["url"], p["id"], "replies"))
 
         # who retweeted the target's posts (opt-in)
         if opts.fetch_retweeters:
@@ -206,13 +207,13 @@ class AnalysisService:
                         continue
                     users.setdefault(u["username"], {"name": u.get("name") or u["username"], "avatar": u.get("avatar", "")})
                     rows.append(_row(f"{p['id']}-rt-{u['username']}", p["date"], u["username"], h, "Retweet",
-                                     p["text"], p["url"], p["id"]))
+                                     p["text"], p["url"], p["id"], "retweeters"))
 
     async def _collect_pairs(self, opts: AnalysisOptions, stats: dict, handles: list[str], rows: list,
                              users: dict) -> None:
         """Direct target<->target interaction. Own fixed limit (config pair_search_limit): changing
         'posts per user' never invalidates this cache."""
-        limit = self.pair_limit
+        limit = opts.pair_limit or self.pair_limit
         for a, b in combinations(handles, 2):
             for src, dst in ((a, b), (b, a)):
                 q = f"from:{src} @{dst}"
@@ -225,7 +226,7 @@ class AnalysisService:
                 for t in tweets:
                     users.setdefault(t["sender"], {"name": t.get("name") or t["sender"], "avatar": t.get("avatar", "")})
                     rows.append(_row(t["id"], t["date"], t["sender"], dst, classify_interaction(t, dst),
-                                     t["text"], t["url"]))
+                                     t["text"], t["url"], None, "pair"))
 
     # ---------- main ----------
     async def analyze(self, opts: AnalysisOptions) -> dict:
@@ -250,12 +251,16 @@ class AnalysisService:
             stats["warnings"].append("Direct A <-> B search skipped: fewer than 2 accounts were found.")
 
         # dedupe (tweet id, sender, recipient, type)
-        seen, uniq = set(), []
+        seen, uniq = {}, []
         for r in rows:
             k = (r["id"], r["sender"], r["recipient"], r["type"])
             if k not in seen:
-                seen.add(k)
+                seen[k] = r
                 uniq.append(r)
+            else:  # same tweet found by two collectors: remember both sources
+                for s in r["sources"]:
+                    if s not in seen[k]["sources"]:
+                        seen[k]["sources"].append(s)
         rows = uniq
 
         await self._add_sentiment(rows, opts, stats)
@@ -285,7 +290,7 @@ class AnalysisService:
                 "posts_limit": opts.posts_limit, "include_timeline": opts.include_timeline,
                 "fetch_replies": opts.fetch_replies, "replies_per_post": opts.replies_per_post,
                 "replies_max_posts": opts.replies_max_posts, "fetch_retweeters": opts.fetch_retweeters,
-                "pair_search": opts.pair_search, "with_sentiment": opts.with_sentiment,
+                "pair_search": opts.pair_search, "pair_limit": opts.pair_limit, "with_sentiment": opts.with_sentiment,
             },
             "topics": extract_topics([r["content"] for r in rows if r["type"] != "Retweet"], found),
             "cached": stats["live_calls"] == 0,
@@ -328,46 +333,48 @@ class AnalysisService:
 
     # ---------- plan (free) ----------
     async def plan(self, opts: AnalysisOptions) -> dict:
-        """Estimate X calls from what is NOT yet in MongoDB. Spends nothing."""
-        users, total = [], 0
+        """Estimate X calls from what is NOT yet in MongoDB. Spends nothing.
+        light = profile / posts / search calls, thread = replies / retweeters calls (several pages each, slower)."""
+        cfg = self.scraper.cfg
         if opts.cache_only:
-            return {"users": [], "pair_search_calls": 0, "estimated_calls": 0, "estimated_seconds": 0,
+            return {"users": [], "light_calls": 0, "thread_calls": 0, "estimated_calls": 0, "estimated_seconds": 0,
                     "note": "cache only: no X calls"}
+        users, light, thread = [], 0, 0
+        pair_limit = opts.pair_limit or self.pair_limit
         for h in opts.handles:
-            calls = 0
+            l = t = 0
             if await self.cache.get_profile(h) is None:
-                calls += 1
+                l += 1
             if needs_posts(opts):
                 state = await self.cache.posts_state(h)
                 if opts.refresh or not self.cache.posts_cover(state, opts.posts_limit):
-                    calls += 1
-                    calls += opts.replies_max_posts if opts.fetch_replies else 0     # worst case
-                    calls += opts.replies_max_posts if opts.fetch_retweeters else 0
+                    l += 1
+                    t += opts.replies_max_posts if opts.fetch_replies else 0     # worst case
+                    t += opts.replies_max_posts if opts.fetch_retweeters else 0
                 else:
                     if not self.cache.posts_checked_recently(state):
-                        calls += 1  # new-post top-up
+                        l += 1  # new-post top-up
                     posts = await self.cache.get_posts(h, opts.posts_limit) or []
                     originals = [p for p in posts if not p["is_retweet"] and not p.get("reply_to")]
                     if opts.fetch_replies:
                         for p in _pick(originals, "reply_count", opts.replies_max_posts):
                             if p["reply_count"] > 0 and (opts.refresh or
                                     await self.cache.get_replies(p["id"], opts.replies_per_post) is None):
-                                calls += 1
+                                t += 1
                     if opts.fetch_retweeters:
                         for p in _pick(originals, "retweet_count", opts.replies_max_posts):
                             if p["retweet_count"] > 0 and (opts.refresh or
                                     await self.cache.get_retweeters(p["id"], opts.retweeter_limit) is None):
-                                calls += 1
-            users.append({"username": h, "calls": calls})
-            total += calls
-        pair_calls = 0
+                                t += 1
+            users.append({"username": h, "calls": l + t})
+            light += l
+            thread += t
         if opts.pair_search and len(opts.handles) >= 2:
             for a, b in combinations(opts.handles, 2):
                 for src, dst in ((a, b), (b, a)):
-                    if opts.refresh or await self.cache.get_query(f"from:{src} @{dst}", self.pair_limit) is None:
-                        pair_calls += 1
-        total += pair_calls
-        avg = (self.scraper.cfg["request_delay_min"] + self.scraper.cfg["request_delay_max"]) / 2
-        return {"users": users, "pair_search_calls": pair_calls, "estimated_calls": total,
-                "estimated_seconds": round(total * avg),
-                "note": "upper bound when posts not cached yet; long reply threads take several pages per call"}
+                    if opts.refresh or await self.cache.get_query(f"from:{src} @{dst}", pair_limit) is None:
+                        light += 1
+        secs = light * cfg["est_seconds_light"] + thread * cfg["est_seconds_thread"]
+        return {"users": users, "light_calls": light, "thread_calls": thread, "estimated_calls": light + thread,
+                "estimated_seconds": round(secs),
+                "note": "X calls only; Ollama stance for new tweets adds time. Real time varies with X speed."}

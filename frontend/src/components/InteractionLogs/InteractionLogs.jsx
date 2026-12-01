@@ -16,6 +16,7 @@ export default function InteractionLogs({
   filter, onFilterChange, searchTerm, onSearchChange,
   filters, showSentiment = true,
   handles = [], onClearHandles, onPickHandle,
+  directions = [], direction = '', onDirectionChange,
 }) {
   const [open, setOpen] = useState(null)
   const cols = showSentiment ? 8 : 7
@@ -34,6 +35,12 @@ export default function InteractionLogs({
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
           />
+          {directions.length > 0 && (
+            <select className="logs__dir" value={direction} onChange={(e) => onDirectionChange(e.target.value)} title="Who wrote to whom">
+              <option value="">Direction: both ways</option>
+              {directions.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
+            </select>
+          )}
           <div className="logs__filters">
             {filters.map((f) => (
               <button key={f} className={`logs__filter ${filter === f ? 'logs__filter--active' : ''}`} onClick={() => onFilterChange(f)}>

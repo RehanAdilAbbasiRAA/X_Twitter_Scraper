@@ -1,17 +1,22 @@
+import { useState } from 'react'
 import { describe, originalPostUrl, sentimentNote } from '../../utils/describe.js'
 import CopyButton from '../CopyButton/CopyButton.jsx'
 import './InteractionDetail.css'
 
 /** Everything that happened between two accounts, each one explained, with the full tweet text. */
 export default function InteractionDetail({ a, b, rows, showSentiment = true, onClose, onShowInLogs }) {
-  const count = (t) => rows.filter((r) => r.type === t).length
-  const sorted = [...rows].sort((x, y) => y.timestamp.localeCompare(x.timestamp))
+  const [dir, setDir] = useState('')
+  const ab = rows.filter((r) => r.sender === a).length
+  const ba = rows.filter((r) => r.sender === b).length
+  const shown = dir ? rows.filter((r) => r.sender === dir) : rows
+  const count = (t) => shown.filter((r) => r.type === t).length
+  const sorted = [...shown].sort((x, y) => y.timestamp.localeCompare(x.timestamp))
 
   return (
     <section className="idet glass-card">
       <div className="idet__head">
         <div>
-          <h3 className="idet__title"><i className="fa-solid fa-right-left" /> @{a} ↔ @{b}: {rows.length} interaction{rows.length !== 1 ? 's' : ''}</h3>
+          <h3 className="idet__title"><i className="fa-solid fa-right-left" /> @{a} ↔ @{b}: {shown.length} interaction{shown.length !== 1 ? 's' : ''}</h3>
           <p className="idet__sub">
             {count('Direct Reply')} replies · {count('Mention')} mentions · {count('Retweet')} reposts
           </p>
@@ -20,6 +25,12 @@ export default function InteractionDetail({ a, b, rows, showSentiment = true, on
           <button className="idet__btn" onClick={() => onShowInLogs([a, b])}><i className="fa-solid fa-table-list" /> Open in logs</button>
           <button className="idet__btn idet__btn--ghost" onClick={onClose}><i className="fa-solid fa-xmark" /> Close</button>
         </div>
+      </div>
+
+      <div className="idet__tabs">
+        <button className={dir === '' ? 'on' : ''} onClick={() => setDir('')}>Both ways ({rows.length})</button>
+        <button className={dir === a ? 'on' : ''} onClick={() => setDir(a)}>@{a} → @{b} ({ab})</button>
+        <button className={dir === b ? 'on' : ''} onClick={() => setDir(b)}>@{b} → @{a} ({ba})</button>
       </div>
 
       <ol className="idet__list">

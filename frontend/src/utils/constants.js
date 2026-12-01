@@ -4,11 +4,11 @@ export const DEFAULT_HANDLES = 'soldierspeaks, ChNabeel2056'
 export const DEFAULT_POST_LIMIT = 100
 
 export const POST_LIMIT_OPTIONS = [
-  { value: 50, label: '50 Posts (Fast)' },
-  { value: 100, label: '100 Posts (Standard)' },
-  { value: 250, label: '250 Posts (Deep)' },
-  { value: 500, label: '500 Posts (Extensive)' },
-  { value: 1000, label: '1000 Posts (Max Enterprise)' },
+  { value: 50, label: '50 items (Fast)' },
+  { value: 100, label: '100 items (Standard)' },
+  { value: 250, label: '250 items (Deep)' },
+  { value: 500, label: '500 items (Extensive)' },
+  { value: 1000, label: '1000 items (Max)' },
 ]
 
 // comments read under ONE post (then move on to the next post)
@@ -30,6 +30,15 @@ export const REPLIES_POSTS_OPTIONS = [
   { value: 100, label: '100 posts' },
 ]
 export const DEFAULT_REPLIES_POSTS = 10
+
+// tweets read per direction in the Direct A <-> B search
+export const PAIR_LIMIT_OPTIONS = [
+  { value: 50, label: '50 tweets each way' },
+  { value: 100, label: '100 tweets each way' },
+  { value: 200, label: '200 tweets each way' },
+  { value: 500, label: '500 tweets each way' },
+]
+export const DEFAULT_PAIR_LIMIT = 100
 
 export const TOP_N_OPTIONS = [3, 5, 10, 15, 20, 30]
 export const DEFAULT_TOP_N = 5

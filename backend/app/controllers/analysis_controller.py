@@ -34,6 +34,7 @@ class AnalysisController:
         opts.posts_limit = max(1, min(opts.posts_limit, c["max_limit"]))
         opts.replies_per_post = max(1, min(opts.replies_per_post, c["max_replies_per_post"]))
         opts.retweeter_limit = max(1, min(opts.retweeter_limit, c["max_replies_per_post"]))
+        opts.pair_limit = max(1, min(opts.pair_limit or c["pair_search_limit"], c["max_limit"]))
         opts.top_n = max(1, min(opts.top_n, c["max_top_n"]))
         if opts.replies_max_posts is None:
             opts.replies_max_posts = c["replies_max_posts"]

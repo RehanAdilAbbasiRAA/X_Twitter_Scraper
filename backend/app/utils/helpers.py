@@ -83,6 +83,7 @@ def tweet_to_dict(tweet) -> dict:
     rt = getattr(tweet, "retweetedTweet", None)
     return {
         "id": str(tweet.id),
+        "user_id": str(user.id),
         "date": str(tweet.date),
         "sender": user.username.lower(),
         "name": getattr(user, "displayname", "") or user.username,

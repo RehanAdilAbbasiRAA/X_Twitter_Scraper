@@ -1,13 +1,14 @@
 import { request } from './client.js'
 
 /** UI params -> query string shared by /analyze and /plan. */
-export function buildQuery({ handles, limit, repliesPerPost, repliesMaxPosts, options }) {
+export function buildQuery({ handles, limit, repliesPerPost, repliesMaxPosts, pairLimit, options }) {
   const o = options
   return new URLSearchParams({
     handles,
     limit: String(limit),
     replies_per_post: String(repliesPerPost),
     replies_max_posts: String(repliesMaxPosts),
+    pair_limit: String(pairLimit),
     include_timeline: String(!!o.includeTimeline),
     fetch_replies: String(!!o.fetchReplies),
     fetch_retweeters: String(!!o.fetchRetweeters),

@@ -54,3 +54,4 @@
 .logs__detail-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 11px; color: var(--text-muted); }
 .logs__detail-links { display: flex; gap: 12px; align-items: center; }
 .logs__detail-links a { color: var(--sky); text-decoration: none; }
+.logs__dir { background: #0f172a; color: var(--sky); border: 1px solid var(--border-strong); border-radius: 8px; padding: 6px 8px; font-size: 12px; font-family: inherit; }

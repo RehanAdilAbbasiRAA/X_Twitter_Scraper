@@ -7,6 +7,8 @@ import asyncio
 import json
 import logging
 import random
+import shutil
+import tempfile
 from typing import Awaitable, Callable
 
 from fastapi import HTTPException
@@ -26,14 +28,23 @@ class ScraperService:
         self.usage = usage
         self.api: API | None = None
         self.semaphore = asyncio.Semaphore(1)  # serialize twscrape requests
+        self._tmp: str | None = None
 
     # ---------- lifecycle ----------
     async def start(self) -> None:
-        self.api = API(str(self.s.db_path))
+        # twscrape only speaks sqlite. Keep it in a throwaway OS temp dir (rebuilt from accounts.json each start,
+        # deleted on stop). ALL real data lives in MongoDB.
+        self._tmp = tempfile.mkdtemp(prefix="xgraph-twscrape-")
+        self.api = API(f"{self._tmp}/accounts.db")
         try:
             await self._sync_accounts()
         except Exception as exc:  # noqa: BLE001
             log.error("accounts sync failed: %s", exc)
+
+    async def stop(self) -> None:
+        if self._tmp:
+            shutil.rmtree(self._tmp, ignore_errors=True)
+            self._tmp = None
 
     def _read_accounts(self) -> list:
         path = self.s.accounts_path

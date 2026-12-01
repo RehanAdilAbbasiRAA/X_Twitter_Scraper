@@ -1,27 +1,23 @@
 import { request } from './client.js'
 
-export function fetchAnalysis({ handles, discoverMode = false, limit, options = {} }) {
+/** UI params -> query string shared by /analyze and /plan. */
+export function buildQuery({ handles, limit, repliesPerPost, repliesMaxPosts, options }) {
   const o = options
-  const qs = new URLSearchParams({
+  return new URLSearchParams({
     handles,
-    discover_mode: String(discoverMode),
     limit: String(limit),
-    fetch_replies: String(o.fetchReplies ?? true),
-    fetch_retweeters: String(o.fetchRetweeters ?? false),
-    pair_search: String(o.pairSearch ?? true),
-    with_sentiment: String(o.withSentiment ?? true),
-    refresh: String(o.refresh ?? false),
-    cache_only: String(o.cacheOnly ?? false),
-  })
-  return request(`/api/v1/analyze?${qs}`)
-}
-
-export function analyzeWithOllama({ text, target, commenter }) {
-  return request('/api/v1/ollama/analyze', {
-    method: 'POST',
-    body: JSON.stringify({ text, target, commenter }),
+    replies_per_post: String(repliesPerPost),
+    replies_max_posts: String(repliesMaxPosts),
+    include_timeline: String(!!o.includeTimeline),
+    fetch_replies: String(!!o.fetchReplies),
+    fetch_retweeters: String(!!o.fetchRetweeters),
+    pair_search: String(!!o.pairSearch),
+    with_sentiment: String(!!o.withSentiment),
+    refresh: String(!!o.refresh),
+    cache_only: String(!!o.cacheOnly),
   })
 }
 
-export const listCache = () => request('/api/v1/cache')
-export const clearCache = () => request('/api/v1/cache', { method: 'DELETE' })
+export const fetchAnalysis = (params) => request(`/api/v1/analyze?${buildQuery(params)}`)
+/** Free: estimate of live X calls (reads MongoDB only). */
+export const fetchPlan = (params) => request(`/api/v1/plan?${buildQuery(params)}`)

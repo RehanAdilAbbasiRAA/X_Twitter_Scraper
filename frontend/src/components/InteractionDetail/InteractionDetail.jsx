@@ -1,0 +1,52 @@
+import { describe, originalPostUrl, sentimentNote } from '../../utils/describe.js'
+import CopyButton from '../CopyButton/CopyButton.jsx'
+import './InteractionDetail.css'
+
+/** Everything that happened between two accounts, each one explained, with the full tweet text. */
+export default function InteractionDetail({ a, b, rows, showSentiment = true, onClose, onShowInLogs }) {
+  const count = (t) => rows.filter((r) => r.type === t).length
+  const sorted = [...rows].sort((x, y) => y.timestamp.localeCompare(x.timestamp))
+
+  return (
+    <section className="idet glass-card">
+      <div className="idet__head">
+        <div>
+          <h3 className="idet__title"><i className="fa-solid fa-right-left" /> @{a} ↔ @{b}: {rows.length} interaction{rows.length !== 1 ? 's' : ''}</h3>
+          <p className="idet__sub">
+            {count('Direct Reply')} replies · {count('Mention')} mentions · {count('Retweet')} reposts
+          </p>
+        </div>
+        <div className="idet__actions">
+          <button className="idet__btn" onClick={() => onShowInLogs([a, b])}><i className="fa-solid fa-table-list" /> Open in logs</button>
+          <button className="idet__btn idet__btn--ghost" onClick={onClose}><i className="fa-solid fa-xmark" /> Close</button>
+        </div>
+      </div>
+
+      <ol className="idet__list">
+        {sorted.map((r, i) => {
+          const orig = originalPostUrl(r)
+          return (
+            <li key={`${r.id}-${r.sender}-${r.recipient}-${r.type}`} className="idet__item">
+              <div className="idet__meta">
+                <span className="idet__no">{i + 1}</span>
+                <span className="idet__time">{r.timestamp.substring(0, 19).replace('T', ' ')}</span>
+                <span className="idet__who">@{r.sender} <i className="fa-solid fa-arrow-right" /> @{r.recipient}</span>
+                <span className={`idet__chip idet__chip--${r.type === 'Direct Reply' ? 'reply' : r.type === 'Retweet' ? 'rt' : 'men'}`}>{r.type}</span>
+              </div>
+              <p className="idet__explain">{describe(r)}</p>
+              <blockquote className="idet__text">{r.content || '(no text)'}</blockquote>
+              <div className="idet__foot">
+                {showSentiment && <span className={`idet__sent idet__sent--${(r.sentiment || 'Neutral').toLowerCase()}`}>{sentimentNote(r)}</span>}
+                <span className="idet__links">
+                  <a href={r.tweet_url} target="_blank" rel="noopener noreferrer">Open tweet</a>
+                  {orig && <a href={orig} target="_blank" rel="noopener noreferrer">Open original post</a>}
+                  <CopyButton text={r.content} label="Copy text" title="Copy tweet text" />
+                </span>
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}

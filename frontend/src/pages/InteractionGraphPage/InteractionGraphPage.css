@@ -1,4 +1,4 @@
-.ig-page { min-height: 100vh; max-width: 80rem; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+.ig-page { min-height: 100vh; max-width: 80rem; margin: 0 auto; padding: 24px 24px 16px; display: flex; flex-direction: column; gap: 24px; padding-bottom: 32px; }
 .ig-page__main { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; }
 .ig-page__graph { grid-column: span 8; min-width: 0; display: flex; }
 .ig-page__inspector { grid-column: span 4; min-width: 0; display: flex; }

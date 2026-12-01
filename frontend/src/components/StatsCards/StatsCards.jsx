@@ -1,7 +1,9 @@
 import './StatsCards.css'
 
-export default function StatsCards({ data, stats, postLimit, showSentiment = true, onPickFilter }) {
+export default function StatsCards({ data, stats, showSentiment = true, onPickFilter }) {
   const topTag = data.topics?.hashtags?.length ? data.topics.hashtags[0][0] : 'None Detected'
+  const posts = Object.values(data.posts_scraped || {}).reduce((a, b) => a + b, 0)
+  const c = data.cache || {}
 
   return (
     <div className="stats">
@@ -12,9 +14,11 @@ export default function StatsCards({ data, stats, postLimit, showSentiment = tru
       </div>
 
       <div className="stats__card glass-card">
-        <div className="stats__head"><span>Scraped Volume</span><i className="fa-solid fa-layer-group stats__icon stats__icon--sky" /></div>
-        <div className="stats__value">{data.interactions.length} / {postLimit}</div>
-        <div className="stats__sub">{stats.replies} replies / {stats.mentions} mentions / {stats.retweets} retweets</div>
+        <div className="stats__head"><span>Collected Volume</span><i className="fa-solid fa-layer-group stats__icon stats__icon--sky" /></div>
+        <div className="stats__value">{data.interactions.length} interactions</div>
+        <div className="stats__sub">
+          {posts} posts read · {stats.replies} replies / {stats.mentions} mentions / {stats.retweets} retweets
+        </div>
       </div>
 
       {showSentiment && (
@@ -29,9 +33,9 @@ export default function StatsCards({ data, stats, postLimit, showSentiment = tru
       )}
 
       <div className="stats__card glass-card">
-        <div className="stats__head"><span>Top Key Hashtag</span><i className="fa-solid fa-hashtag stats__icon stats__icon--purple" /></div>
-        <div className="stats__tag">{topTag}</div>
-        <div className="stats__sub">Extracted from corpus</div>
+        <div className="stats__head"><span>Data Source</span><i className="fa-solid fa-database stats__icon stats__icon--purple" /></div>
+        <div className="stats__tag">{c.live_calls ?? 0} live · {c.cached_calls ?? 0} cached</div>
+        <div className="stats__sub">Top hashtag: {topTag}</div>
       </div>
     </div>
   )

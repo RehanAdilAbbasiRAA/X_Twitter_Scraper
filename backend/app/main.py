@@ -10,7 +10,7 @@ from app.config import get_settings
 from app.controllers.analysis_controller import AnalysisController
 from app.controllers.system_controller import SystemController
 from app.db import Mongo, Usage, safe_uri
-from app.routers import analysis, system
+from app.routers import analysis, cache as cache_routes, inspector, profiles, system
 from app.services.analysis_service import AnalysisService
 from app.services.cache_service import CacheService
 from app.services.ollama_service import OllamaService
@@ -27,7 +27,7 @@ async def lifespan(app: FastAPI):
 
     mongo = Mongo(s.mongo_uri, s.mongo_db)
     await mongo.init()
-    cache = CacheService(mongo, s.cache_ttl)
+    cache = CacheService(mongo, s.cache)
     usage = Usage(mongo)
 
     scraper = ScraperService(s, usage)
@@ -40,10 +40,11 @@ async def lifespan(app: FastAPI):
     app.state.analysis_controller = AnalysisController(s, analysis_service, scraper, ollama, cache)
     app.state.system_controller = SystemController(s, scraper, ollama, cache, usage)
 
-    log.info("ready: http://%s:%s | mongo=%s (%s) | ollama=%s @ %s",
-             s.host, s.port, safe_uri(s.mongo_uri), "on" if mongo.enabled else "OFF",
-             ollama.model, s.ollama["host"])
+    log.info("ready | mongo=%s (%s) | ollama=%s @ %s",
+            safe_uri(s.mongo_uri), "on" if mongo.enabled else "OFF",
+            ollama.model, s.ollama["host"])
     yield
+    await scraper.stop()
     await mongo.close()
 
 
@@ -51,7 +52,7 @@ settings = get_settings()
 app = FastAPI(
     title="X Interaction Graph API",
     description="twscrape + local Ollama, cached in MongoDB. Backend only; UI is the React app in /frontend.",
-    version="3.0.0",
+    version="3.1.0",
     lifespan=lifespan,
 )
 app.add_middleware(
@@ -69,6 +70,9 @@ async def health_alias():
 
 
 app.include_router(analysis.router)
+app.include_router(profiles.router)
+app.include_router(cache_routes.router)
+app.include_router(inspector.router)
 
 # optional: `npm run build` in frontend/ -> UI served from the same origin
 if FRONTEND_DIST.is_dir():

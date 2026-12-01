@@ -1,3 +1,5 @@
+import { defaultOptions } from '../config/options.js'
+
 export const DEFAULT_HANDLES = 'soldierspeaks, ChNabeel2056'
 export const DEFAULT_POST_LIMIT = 100
 
@@ -9,17 +11,32 @@ export const POST_LIMIT_OPTIONS = [
   { value: 1000, label: '1000 Posts (Max Enterprise)' },
 ]
 
-export const BASE_LOG_FILTERS = ['ALL', 'DIRECT REPLY', 'MENTION', 'RETWEET']
-export const SENTIMENT_LOG_FILTERS = ['HOSTILE', 'FRIENDLY']
+// comments read under ONE post (then move on to the next post)
+export const REPLIES_PER_POST_OPTIONS = [
+  { value: 50, label: '50 comments' },
+  { value: 100, label: '100 comments' },
+  { value: 200, label: '200 comments' },
+  { value: 500, label: '500 comments' },
+  { value: 1000, label: '1000 comments (max)' },
+]
+export const DEFAULT_REPLIES_PER_POST = 100
 
-export const DEFAULT_OPTIONS = {
-  fetchReplies: true,
-  fetchRetweeters: false,
-  pairSearch: true,
-  withSentiment: true,
-  refresh: false,
-  cacheOnly: false,
-}
+// how many posts get their comments read (most-replied first)
+export const REPLIES_POSTS_OPTIONS = [
+  { value: 5, label: '5 posts' },
+  { value: 10, label: '10 posts' },
+  { value: 25, label: '25 posts' },
+  { value: 50, label: '50 posts' },
+  { value: 100, label: '100 posts' },
+]
+export const DEFAULT_REPLIES_POSTS = 10
+
+export const TOP_N_OPTIONS = [3, 5, 10, 15, 20, 30]
+export const DEFAULT_TOP_N = 5
+
+export const PAGE_SIZES = [20, 50, 100]
+
+export const DEFAULT_OPTIONS = defaultOptions()
 
 // used until /config answers; every switch is controlled by backend config.json "features"
 export const DEFAULT_FEATURES = {
@@ -33,6 +50,13 @@ export const DEFAULT_FEATURES = {
   interaction_logs: true,
 }
 
+export const DEFAULT_SCRAPE_LIMITS = {
+  max_limit: 1000,
+  max_replies_per_post: 1000,
+  max_replies_max_posts: 100,
+  max_users_per_request: 10,
+}
+
 export const NODE_BORDER_COLORS = ['#38bdf8', '#14b8a6', '#a855f7', '#f59e0b', '#ec4899']
 
 export const EDGE_COLORS = {
@@ -42,5 +66,4 @@ export const EDGE_COLORS = {
   none: '#475569',
 }
 
-export const CANVAS_HEIGHT = 380
-export const NODE_RADIUS = 36
+export const CANVAS_HEIGHT = 520

@@ -1,16 +1,32 @@
 {
-  "server": {
-    "host": "0.0.0.0",
-    "port": 8001
-  },
+  "cors_origins": [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173"
+  ],
   "scrape": {
-    "db_file": "data/twscrape.db",
     "request_delay_min": 1.2,
     "request_delay_max": 2.8,
-    "max_retries": 3,
+    "max_retries": 1,
     "rate_limit_cooldown_sec": 15,
     "default_limit": 100,
-    "max_limit": 1000
+    "max_limit": 1000,
+    "max_replies_per_post": 1000,
+    "max_replies_max_posts": 100,
+    "max_top_n": 50,
+    "max_users_per_request": 10,
+    "replies_max_posts": 10,
+    "pair_search_limit": 100,
+    "topup_posts": 20
+  },
+  "features": {
+    "replies": true,
+    "retweeters": true,
+    "pair_search": true,
+    "sentiment": true,
+    "ollama_inspector": true,
+    "interactors": true,
+    "stats_cards": true,
+    "interaction_logs": true
   },
   "ollama": {
     "enabled": true,
@@ -20,7 +36,14 @@
     "timeout_sec": 300,
     "keep_alive": "30m"
   },
+  "mongo": {
+    "uri": "mongodb://localhost:27017",
+    "db": "x_interaction_graph"
+  },
   "cache": {
-    "ttl_seconds": 900
+    "ttl_seconds": 900,
+    "profile_ttl_seconds": 604800,
+    "replies_ttl_seconds": 604800,
+    "query_ttl_seconds": 604800
   }
 }

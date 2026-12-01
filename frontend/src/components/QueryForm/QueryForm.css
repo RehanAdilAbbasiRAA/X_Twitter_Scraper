@@ -1,11 +1,6 @@
 .query { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
 .query__top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .query__heading { font-size: 12px; font-weight: 700; color: var(--sky); text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 8px; }
-.query__discover {
-  display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer;
-  background: #0f172a; padding: 6px 12px; border-radius: 8px; border: 1px solid #334155;
-}
-.query__discover b { color: var(--sky); font-weight: 600; }
 
 .query__form { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; align-items: end; }
 .query__field--handles { grid-column: span 6; }
@@ -32,7 +27,16 @@
 @media (max-width: 768px) {
   .query__field--handles, .query__field--limit, .query__field--submit { grid-column: span 12; }
 }
-
-.query__options { display: flex; flex-wrap: wrap; gap: 8px 16px; padding-top: 4px; border-top: 1px solid var(--divider); }
-.query__option { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text); cursor: pointer; padding-top: 10px; }
+.query__hint { font-size: 11px; color: var(--text-muted); }
+.query__groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; padding-top: 12px; border-top: 1px solid var(--divider); }
+.query__group { display: flex; flex-direction: column; gap: 8px; }
+.query__group-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); font-weight: 700; }
+.query__option { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; color: var(--text); cursor: pointer; line-height: 1.35; }
+.query__option input { margin-top: 2px; }
 .query__option--warn { color: var(--amber); }
+.query__option--off { opacity: 0.45; cursor: not-allowed; }
+.query__option em { font-style: normal; color: var(--text-muted); }
+.query__sub { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; padding: 12px; background: rgba(15, 23, 42, 0.5); border: 1px solid var(--divider); border-radius: 10px; }
+.query__select--sm { font-size: 13px; padding: 6px 10px; min-width: 190px; }
+.query__note { flex-basis: 100%; margin: 0; font-size: 11px; color: var(--text-muted); }
+.query__plan { font-size: 12px; color: var(--emerald-soft); display: flex; align-items: center; gap: 6px; }

@@ -27,9 +27,13 @@ class SystemController:
             "scrape": {
                 "default_limit": self.s.scrape["default_limit"],
                 "max_limit": self.s.scrape["max_limit"],
+                "max_replies_per_post": self.s.scrape["max_replies_per_post"],
+                "max_replies_max_posts": self.s.scrape["max_replies_max_posts"],
+                "max_users_per_request": self.s.scrape["max_users_per_request"],
+                "pair_search_limit": self.s.scrape["pair_search_limit"],
             },
             "features": self.s.features,
-            "cache": {"enabled": self.cache.enabled, "ttl_seconds": self.s.cache_ttl},
+            "cache": {"enabled": self.cache.enabled, "ttl_seconds": self.s.cache_ttl, "replies_ttl_seconds": self.s.cache["replies_ttl_seconds"]},
         }
 
     async def usage_today(self) -> dict:

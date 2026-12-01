@@ -29,13 +29,15 @@ class AnalysisController:
             raise HTTPException(400, "At least one handle is required.")
         if len(opts.handles) > c["max_users_per_request"]:
             raise HTTPException(422, f"max {c['max_users_per_request']} handles per request")
+        if opts.cache_only and opts.refresh:
+            raise HTTPException(422, "'Cache only' and 'Force refresh' contradict each other. Pick one.")
         opts.posts_limit = max(1, min(opts.posts_limit, c["max_limit"]))
         opts.replies_per_post = max(1, min(opts.replies_per_post, c["max_replies_per_post"]))
         opts.retweeter_limit = max(1, min(opts.retweeter_limit, c["max_replies_per_post"]))
         opts.top_n = max(1, min(opts.top_n, c["max_top_n"]))
         if opts.replies_max_posts is None:
             opts.replies_max_posts = c["replies_max_posts"]
-        opts.replies_max_posts = max(1, min(opts.replies_max_posts, opts.posts_limit))
+        opts.replies_max_posts = max(1, min(opts.replies_max_posts, c["max_replies_max_posts"], opts.posts_limit))
         # master switches from config.json: false = feature does not run at all
         f = self.s.features
         opts.fetch_replies = opts.fetch_replies and f["replies"]

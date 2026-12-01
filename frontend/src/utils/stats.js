@@ -20,7 +20,16 @@ export function filterLogs(interactions, filter, searchTerm) {
       (filter === 'RETWEET' && i.type === 'Retweet') ||
       (filter === 'HOSTILE' && i.sentiment === 'Hostile') ||
       (filter === 'FRIENDLY' && i.sentiment === 'Friendly')
-    const okSearch = i.content.toLowerCase().includes(q) || i.sender.toLowerCase().includes(q)
+    const h = q.replace('@', '')
+    const okSearch = !q || i.content.toLowerCase().includes(q) || i.sender.includes(h) || i.recipient.includes(h)
     return okFilter && okSearch
   })
+}
+
+/** handles: [] = all rows, [a] = anything involving a, [a, b] = only a <-> b. */
+export function filterByHandles(rows, handles) {
+  if (!handles?.length) return rows
+  if (handles.length === 1) return rows.filter((r) => r.sender === handles[0] || r.recipient === handles[0])
+  const [a, b] = handles
+  return rows.filter((r) => (r.sender === a && r.recipient === b) || (r.sender === b && r.recipient === a))
 }

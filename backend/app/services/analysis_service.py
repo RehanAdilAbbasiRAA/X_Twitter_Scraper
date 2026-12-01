@@ -3,6 +3,16 @@
 For each target:  profile -> posts -> replies under posts (-> retweeters)   [MongoDB first]
 Between targets:  `from:a @b` searches                                       [MongoDB first]
 Then: stance per tweet (cached) -> interaction rows -> graph.
+
+Every block is OPTIONAL and independent. Nothing the user did not tick runs or shows up:
+  include_timeline  target's own posts -> mentions / replies / reposts made BY the target
+  fetch_replies     others' replies under the target's posts
+  fetch_retweeters  who reposted the target's posts
+  pair_search       `from:a @b` between targets
+Only pair_search ticked = no posts scraped at all.
+
+Cache rules (posts): same/smaller limit = 0 calls. Older than ttl_seconds = ONE small call for NEW posts only,
+merged in front of the cached timeline. Bigger limit = refetch (twscrape cannot resume a timeline).
 """
 import asyncio
 import logging
@@ -28,11 +38,19 @@ def _row(id_, ts, sender, recipient, typ, content, url, post_id=None) -> dict:
             "content": content, "tweet_url": url, "post_id": post_id}
 
 
+def needs_posts(opts: AnalysisOptions) -> bool:
+    return opts.include_timeline or opts.fetch_replies or opts.fetch_retweeters
+
+
 class AnalysisService:
     def __init__(self, scraper: ScraperService, ollama: OllamaService, cache: CacheService):
         self.scraper = scraper
         self.ollama = ollama
         self.cache = cache
+
+    @property
+    def pair_limit(self) -> int:
+        return int(self.scraper.cfg.get("pair_search_limit", 100))
 
     # ---------- cache-first loader ----------
     async def _load(self, opts: AnalysisOptions, stats: dict, label: str, getter, scrape, saver):
@@ -48,8 +66,8 @@ class AnalysisService:
         data, ok = await scrape()
         stats["live_calls"] += 1
         if not ok:
-            stats["warnings"].append(f"{label}: fetch failed (not cached)")
-            return data or []
+            stats["warnings"].append(f"{label}: fetch failed, showing older cached data")
+            return data or await getter(True) or []
         await saver(data)
         return data
 
@@ -57,7 +75,7 @@ class AnalysisService:
                           stats: dict | None = None) -> dict | None:
         stats = stats if stats is not None else {"cached_calls": 0, "live_calls": 0, "warnings": []}
         if cache_only or not refresh:
-            cached = await self.cache.get_profile(username)
+            cached = await self.cache.get_profile(username, stale=cache_only)
             if cached:
                 stats["cached_calls"] += 1
                 return cached
@@ -67,16 +85,63 @@ class AnalysisService:
         profile, ok = await self.scraper.profile(username)
         stats["live_calls"] += 1
         if not ok:
-            stats["warnings"].append(f"profile @{username}: fetch failed")
+            stats["warnings"].append(f"profile @{username}: fetch failed, showing older cached profile")
+            return await self.cache.get_profile(username, stale=True)
         elif profile is None:
             stats["warnings"].append(f"@{username}: account not found")
         else:
             await self.cache.save_profile(profile)
         return profile
 
+    # ---------- posts: cache + new-post top-up ----------
+    async def _topup_posts(self, h: str, profile: dict, state: dict, stats: dict) -> str:
+        """Cheap check for NEW posts. Returns 'ok' (cache usable) or 'gap' (too many new posts: refetch)."""
+        if self.cache.posts_checked_recently(state):
+            return "ok"
+        n = int(self.scraper.cfg.get("topup_posts", 20))
+        log.info("[SCRAPE] new-post check @%s", h)
+        fresh, ok = await self.scraper.posts(profile["id"], n)
+        stats["live_calls"] += 1
+        if not ok:
+            stats["warnings"].append(f"@{h}: new-post check failed, showing cached posts")
+            return "ok"
+        known = await self.cache.post_ids(h)
+        new = [p for p in fresh if p["id"] not in known]
+        if not new:
+            await self.cache.touch(f"posts:{h}")
+            return "ok"
+        if len(new) >= n:  # whole window is new: unknown gap behind it
+            return "gap"
+        for p in new:
+            p["owner"] = h
+        await self.cache.prepend_posts(h, new, state)
+        stats["new_posts"] = stats.get("new_posts", 0) + len(new)
+        log.info("[CACHE] @%s +%s new posts merged", h, len(new))
+        return "ok"
+
+    async def _posts(self, h: str, profile: dict, opts: AnalysisOptions, stats: dict) -> list[dict]:
+        limit = opts.posts_limit
+        if opts.cache_only:
+            return (await self.cache.get_posts(h, limit, True) or [])[:limit]
+        state = await self.cache.posts_state(h)
+        if not opts.refresh and self.cache.posts_cover(state, limit):
+            if await self._topup_posts(h, profile, state, stats) == "ok":
+                cached = await self.cache.get_posts(h, limit)
+                if cached is not None:
+                    stats["cached_calls"] += 1
+                    return cached
+        log.info("[SCRAPE] posts @%s (limit %s)", h, limit)
+        data, ok = await self.scraper.posts(profile["id"], limit)
+        stats["live_calls"] += 1
+        if not ok:
+            stats["warnings"].append(f"posts @{h}: fetch failed (not cached)")
+            return await self.cache.get_posts(h, limit, True) or []
+        await self.cache.save_posts(h, limit, data)
+        return data
+
     # ---------- per-target collection ----------
     async def _collect_target(self, h: str, opts: AnalysisOptions, stats: dict, rows: list, users: dict,
-                              profiles: dict) -> None:
+                              profiles: dict, post_counts: dict) -> None:
         profile = await self.get_profile(h, opts.refresh, opts.cache_only, stats)
         if not profile:
             if opts.cache_only:
@@ -84,26 +149,25 @@ class AnalysisService:
             return
         profiles[h] = profile
         users[h] = {"name": profile["name"], "avatar": profile["avatar"]}
+        if not needs_posts(opts):
+            return
 
-        posts = await self._load(
-            opts, stats, f"posts @{h}",
-            lambda partial: self.cache.get_posts(h, opts.posts_limit, partial),
-            lambda: self.scraper.posts(profile["id"], opts.posts_limit),
-            lambda d: self.cache.save_posts(h, opts.posts_limit, d),
-        )
+        posts = await self._posts(h, profile, opts, stats)
         for p in posts:
             p["owner"] = h
+        post_counts[h] = len(posts)
 
-        # owner's own timeline (free): retweets / replies / mentions made by the target
-        for p in posts:
-            if p["is_retweet"] and p["rt_author"] and p["rt_author"] != h:
-                rows.append(_row(p["id"], p["date"], h, p["rt_author"], "Retweet", p["text"], p["url"], p["id"]))
-            elif p["reply_to"] and p["reply_to"] != h:
-                rows.append(_row(p["id"], p["date"], h, p["reply_to"], "Direct Reply", p["text"], p["url"], p["id"]))
-            elif not p["is_retweet"]:
-                for m in dict.fromkeys(p["mentions"]):
-                    if m != h:
-                        rows.append(_row(p["id"], p["date"], h, m, "Mention", p["text"], p["url"], p["id"]))
+        # owner's own timeline (free): retweets / replies / mentions made BY the target
+        if opts.include_timeline:
+            for p in posts:
+                if p["is_retweet"] and p["rt_author"] and p["rt_author"] != h:
+                    rows.append(_row(p["id"], p["date"], h, p["rt_author"], "Retweet", p["text"], p["url"], p["id"]))
+                elif p["reply_to"] and p["reply_to"] != h:
+                    rows.append(_row(p["id"], p["date"], h, p["reply_to"], "Direct Reply", p["text"], p["url"], p["id"]))
+                elif not p["is_retweet"]:
+                    for m in dict.fromkeys(p["mentions"]):
+                        if m != h:
+                            rows.append(_row(p["id"], p["date"], h, m, "Mention", p["text"], p["url"], p["id"]))
 
         originals = [p for p in posts if not p["is_retweet"] and not p["reply_to"]]
 
@@ -146,8 +210,9 @@ class AnalysisService:
 
     async def _collect_pairs(self, opts: AnalysisOptions, stats: dict, handles: list[str], rows: list,
                              users: dict) -> None:
-        """Direct target<->target interaction beyond the scraped post window."""
-        limit = max(20, opts.posts_limit)
+        """Direct target<->target interaction. Own fixed limit (config pair_search_limit): changing
+        'posts per user' never invalidates this cache."""
+        limit = self.pair_limit
         for a, b in combinations(handles, 2):
             for src, dst in ((a, b), (b, a)):
                 q = f"from:{src} @{dst}"
@@ -158,25 +223,31 @@ class AnalysisService:
                     lambda d, q=q: self.cache.save_query(q, limit, d),
                 )
                 for t in tweets:
-                    users.setdefault(t["sender"], {"name": t.get("name") or t["sender"],
-                                                   "avatar": t.get("avatar", "")})
+                    users.setdefault(t["sender"], {"name": t.get("name") or t["sender"], "avatar": t.get("avatar", "")})
                     rows.append(_row(t["id"], t["date"], t["sender"], dst, classify_interaction(t, dst),
                                      t["text"], t["url"]))
 
     # ---------- main ----------
     async def analyze(self, opts: AnalysisOptions) -> dict:
         stats = {"cached_calls": 0, "live_calls": 0, "warnings": [],
-                 "cached_sentiments": 0, "new_sentiments": 0}
+                 "cached_sentiments": 0, "new_sentiments": 0, "new_posts": 0}
         handles = opts.handles
         rows: list[dict] = []
         users: dict[str, dict] = {}
         profiles: dict[str, dict] = {}
+        post_counts: dict[str, int] = {}
+
+        if opts.pair_search and len(handles) < 2:
+            stats["warnings"].append("Direct A <-> B search skipped: it needs 2 or more handles.")
+            opts.pair_search = False
 
         for h in handles:
-            await self._collect_target(h, opts, stats, rows, users, profiles)
+            await self._collect_target(h, opts, stats, rows, users, profiles, post_counts)
         found = [h for h in handles if h in profiles]
         if opts.pair_search and len(found) >= 2:
             await self._collect_pairs(opts, stats, found, rows, users)
+        elif opts.pair_search:
+            stats["warnings"].append("Direct A <-> B search skipped: fewer than 2 accounts were found.")
 
         # dedupe (tweet id, sender, recipient, type)
         seen, uniq = set(), []
@@ -193,6 +264,12 @@ class AnalysisService:
         graph = build_graph(rows, found, profiles, users, opts.top_n if opts.interactors_enabled else 0)
         avatars = {n["username"]: n["avatar"] for n in graph["nodes"]}
 
+        # every user seen (targets + commenters) so the UI can draw ANY top-N without another call
+        for u, info in users.items():
+            avatars.setdefault(u, avatar_proxy_url((profiles.get(u) or {}).get("avatar") or info.get("avatar", ""), u))
+        user_map = {u: {"name": (profiles.get(u) or {}).get("name") or info.get("name") or u, "avatar": avatars[u]}
+                    for u, info in users.items()}
+
         return {
             "status": "success",
             "targets": found,
@@ -202,6 +279,14 @@ class AnalysisService:
             "stats": summarize(rows),
             "graph": graph,
             "avatars": avatars,
+            "users": user_map,
+            "posts_scraped": post_counts,
+            "options": {  # what REALLY ran (after config.json feature switches)
+                "posts_limit": opts.posts_limit, "include_timeline": opts.include_timeline,
+                "fetch_replies": opts.fetch_replies, "replies_per_post": opts.replies_per_post,
+                "replies_max_posts": opts.replies_max_posts, "fetch_retweeters": opts.fetch_retweeters,
+                "pair_search": opts.pair_search, "with_sentiment": opts.with_sentiment,
+            },
             "topics": extract_topics([r["content"] for r in rows if r["type"] != "Retweet"], found),
             "cached": stats["live_calls"] == 0,
             "cache": {"enabled": self.cache.enabled, **stats},
@@ -245,35 +330,44 @@ class AnalysisService:
     async def plan(self, opts: AnalysisOptions) -> dict:
         """Estimate X calls from what is NOT yet in MongoDB. Spends nothing."""
         users, total = [], 0
+        if opts.cache_only:
+            return {"users": [], "pair_search_calls": 0, "estimated_calls": 0, "estimated_seconds": 0,
+                    "note": "cache only: no X calls"}
         for h in opts.handles:
             calls = 0
             if await self.cache.get_profile(h) is None:
                 calls += 1
-            posts = await self.cache.get_posts(h, opts.posts_limit)
-            if posts is None:
-                calls += 1
-                calls += opts.replies_max_posts if opts.fetch_replies else 0     # worst case
-                calls += opts.replies_max_posts if opts.fetch_retweeters else 0
-            else:
-                originals = [p for p in posts if not p["is_retweet"] and not p.get("reply_to")]
-                for p in _pick(originals, "reply_count", opts.replies_max_posts):
-                    if opts.fetch_replies and p["reply_count"] > 0 and \
-                            await self.cache.get_replies(p["id"], opts.replies_per_post) is None:
-                        calls += 1
-                for p in _pick(originals, "retweet_count", opts.replies_max_posts):
-                    if opts.fetch_retweeters and p["retweet_count"] > 0 and \
-                            await self.cache.get_retweeters(p["id"], opts.retweeter_limit) is None:
-                        calls += 1
+            if needs_posts(opts):
+                state = await self.cache.posts_state(h)
+                if opts.refresh or not self.cache.posts_cover(state, opts.posts_limit):
+                    calls += 1
+                    calls += opts.replies_max_posts if opts.fetch_replies else 0     # worst case
+                    calls += opts.replies_max_posts if opts.fetch_retweeters else 0
+                else:
+                    if not self.cache.posts_checked_recently(state):
+                        calls += 1  # new-post top-up
+                    posts = await self.cache.get_posts(h, opts.posts_limit) or []
+                    originals = [p for p in posts if not p["is_retweet"] and not p.get("reply_to")]
+                    if opts.fetch_replies:
+                        for p in _pick(originals, "reply_count", opts.replies_max_posts):
+                            if p["reply_count"] > 0 and (opts.refresh or
+                                    await self.cache.get_replies(p["id"], opts.replies_per_post) is None):
+                                calls += 1
+                    if opts.fetch_retweeters:
+                        for p in _pick(originals, "retweet_count", opts.replies_max_posts):
+                            if p["retweet_count"] > 0 and (opts.refresh or
+                                    await self.cache.get_retweeters(p["id"], opts.retweeter_limit) is None):
+                                calls += 1
             users.append({"username": h, "calls": calls})
             total += calls
         pair_calls = 0
         if opts.pair_search and len(opts.handles) >= 2:
-            limit = max(20, opts.posts_limit)
             for a, b in combinations(opts.handles, 2):
                 for src, dst in ((a, b), (b, a)):
-                    if await self.cache.get_query(f"from:{src} @{dst}", limit) is None:
+                    if opts.refresh or await self.cache.get_query(f"from:{src} @{dst}", self.pair_limit) is None:
                         pair_calls += 1
         total += pair_calls
         avg = (self.scraper.cfg["request_delay_min"] + self.scraper.cfg["request_delay_max"]) / 2
         return {"users": users, "pair_search_calls": pair_calls, "estimated_calls": total,
-                "estimated_seconds": round(total * avg), "note": "upper bound when posts not cached yet"}
+                "estimated_seconds": round(total * avg),
+                "note": "upper bound when posts not cached yet; long reply threads take several pages per call"}

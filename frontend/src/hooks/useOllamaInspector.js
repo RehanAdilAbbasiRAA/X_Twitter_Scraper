@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { analyzeWithOllama } from '../api/analysisApi.js'
+import { analyzeWithOllama } from '../api/inspectorApi.js'
 
 /** Selected log row + on-demand Ollama re-analysis of it. */
 export default function useOllamaInspector() {

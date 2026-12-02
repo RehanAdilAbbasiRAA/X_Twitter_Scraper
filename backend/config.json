@@ -19,8 +19,8 @@
     "est_page_size": 20
   },
   "features": {
-    "replies": true,
-    "retweeters": true,
+    "replies": false,
+    "retweeters": false,
     "pair_search": true,
     "sentiment": true,
     "ollama_inspector": true,

@@ -114,6 +114,8 @@ class QueueService:
                 return j
         if instant:
             job = Job(self._ticket(), key, opts, eta_seconds, True)
+            job.status = "running"          # never waits in line, so it must not look "queued"
+            job.started = time.time()
             self.jobs[job.ticket] = job
             asyncio.create_task(self._run(job, counted=False))
             return job
@@ -155,7 +157,7 @@ class QueueService:
                "elapsed_seconds": round(time.time() - job.started) if job.started else 0,
                "position": 0, "ahead": 0, "behind": 0, "start_in_seconds": 0}
         if job.status == "queued":
-            idx = self.waiting.index(job)
+            idx = self.waiting.index(job) if job in self.waiting else 0
             ahead_running = sum(self._remaining(j) for j in self.running.values())
             ahead_waiting = sum(j.eta for j in list(self.waiting)[:idx])
             start_in = ahead_running + ahead_waiting

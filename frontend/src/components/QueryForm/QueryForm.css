@@ -40,3 +40,7 @@
 .query__select--sm { font-size: 13px; padding: 6px 10px; min-width: 190px; }
 .query__note { flex-basis: 100%; margin: 0; font-size: 11px; color: var(--text-muted); }
 .query__plan { font-size: 12px; color: var(--emerald-soft); display: flex; align-items: center; gap: 6px; }
+.query__option small { display: block; color: var(--text-muted); font-size: 11px; line-height: 1.4; margin-top: 2px; font-weight: 400; }
+.query__note { margin: 0; font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+.query__note b { color: var(--sky-soft); }
+.query__plan--wait { color: var(--amber); }

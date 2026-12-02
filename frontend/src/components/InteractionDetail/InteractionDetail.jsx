@@ -18,7 +18,7 @@ export default function InteractionDetail({ a, b, rows, showSentiment = true, on
         <div>
           <h3 className="idet__title"><i className="fa-solid fa-right-left" /> @{a} ↔ @{b}: {shown.length} interaction{shown.length !== 1 ? 's' : ''}</h3>
           <p className="idet__sub">
-            {count('Direct Reply')} replies · {count('Mention')} mentions · {count('Retweet')} reposts
+            {count('Reply')} replies · {count('Mention')} mentions · {count('Repost')} reposts
           </p>
         </div>
         <div className="idet__actions">
@@ -42,7 +42,7 @@ export default function InteractionDetail({ a, b, rows, showSentiment = true, on
                 <span className="idet__no">{i + 1}</span>
                 <span className="idet__time">{r.timestamp.substring(0, 19).replace('T', ' ')}</span>
                 <span className="idet__who">@{r.sender} <i className="fa-solid fa-arrow-right" /> @{r.recipient}</span>
-                <span className={`idet__chip idet__chip--${r.type === 'Direct Reply' ? 'reply' : r.type === 'Retweet' ? 'rt' : 'men'}`}>{r.type}</span>
+                <span className={`idet__chip idet__chip--${r.type === 'Reply' ? 'reply' : r.type === 'Repost' ? 'rt' : 'men'}`}>{r.type}</span>
               </div>
               <p className="idet__explain">{describe(r)}</p>
               <blockquote className="idet__text">{r.content || '(no text)'}</blockquote>

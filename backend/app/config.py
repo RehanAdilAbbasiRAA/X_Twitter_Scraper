@@ -21,14 +21,21 @@ ACCOUNTS_PATH = BASE_DIR / "accounts.json"
 REQUIRED = {
     "cors_origins": None,
     "scrape": ["request_delay_min", "request_delay_max", "max_retries", "rate_limit_cooldown_sec",
-               "default_limit", "max_limit", "max_replies_per_post", "max_replies_max_posts", "max_top_n",
-               "max_users_per_request", "replies_max_posts", "pair_search_limit", "topup_posts", "est_seconds_light", "est_seconds_thread"],
+               "default_limit", "max_limit", "max_replies_per_post", "max_top_n",
+               "max_users_per_request", "topup_posts", "est_base_seconds", "est_page_seconds", "est_page_size"],
+    "queue": ["max_running", "max_waiting", "result_ttl_seconds", "poll_seconds", "stance_buffer_seconds",
+              "min_remaining_seconds", "messages"],
     "features": ["replies", "retweeters", "pair_search", "sentiment", "ollama_inspector", "interactors",
                  "stats_cards", "interaction_logs"],
     "ollama": ["enabled", "host", "model", "max_parallel", "timeout_sec", "keep_alive"],
     "mongo": ["uri", "db"],
     "cache": ["ttl_seconds", "profile_ttl_seconds", "replies_ttl_seconds", "query_ttl_seconds"],
 }
+
+
+QUEUE_MESSAGES = ["busy", "queued", "ahead_next", "ahead_one", "ahead_many", "behind_one", "behind_many", "start_in",
+                  "running", "running_soon", "instant", "done", "cancelled", "failed", "not_found", "rate_limit",
+                  "no_accounts"]
 
 
 @dataclass
@@ -40,6 +47,7 @@ class Settings:
     mongo_uri: str
     mongo_db: str
     cache: dict
+    queue: dict
     accounts_path: Path
 
     @property
@@ -54,6 +62,8 @@ def _validate(raw: dict) -> None:
             missing.append(section)
             continue
         missing += [f"{section}.{k}" for k in (keys or []) if k not in raw[section]]
+    msgs = raw.get("queue", {}).get("messages", {})
+    missing += [f"queue.messages.{k}" for k in QUEUE_MESSAGES if k not in msgs]
     if missing:
         raise KeyError(f"config.json is missing: {', '.join(missing)}")
 
@@ -72,5 +82,6 @@ def get_settings() -> Settings:
         mongo_uri=os.getenv("MONGO_URI", raw["mongo"]["uri"]),
         mongo_db=os.getenv("MONGO_DB", raw["mongo"]["db"]),
         cache=raw["cache"],
+        queue=raw["queue"],
         accounts_path=ACCOUNTS_PATH,
     )

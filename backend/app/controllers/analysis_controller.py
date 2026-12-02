@@ -34,11 +34,11 @@ class AnalysisController:
         opts.posts_limit = max(1, min(opts.posts_limit, c["max_limit"]))
         opts.replies_per_post = max(1, min(opts.replies_per_post, c["max_replies_per_post"]))
         opts.retweeter_limit = max(1, min(opts.retweeter_limit, c["max_replies_per_post"]))
-        opts.pair_limit = max(1, min(opts.pair_limit or c["pair_search_limit"], c["max_limit"]))
         opts.top_n = max(1, min(opts.top_n, c["max_top_n"]))
-        if opts.replies_max_posts is None:
-            opts.replies_max_posts = c["replies_max_posts"]
-        opts.replies_max_posts = max(1, min(opts.replies_max_posts, c["max_replies_max_posts"], opts.posts_limit))
+        # ONE number controls how far back we look: the newest N items per account.
+        # Replies / reposts are read under those same N items; Direct A<->B reads up to N tweets each way.
+        opts.replies_max_posts = opts.posts_limit
+        opts.pair_limit = opts.posts_limit
         # master switches from config.json: false = feature does not run at all
         f = self.s.features
         opts.fetch_replies = opts.fetch_replies and f["replies"]

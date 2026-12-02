@@ -4,12 +4,12 @@
  *
  * interactor of target T = anyone (not a target) who is sender or recipient of a row whose other side is T.
  */
-const blank = () => ({ total: 0, replies: 0, mentions: 0, retweets: 0, hostile: 0, friendly: 0, neutral: 0 })
+const blank = () => ({ total: 0, replies: 0, mentions: 0, reposts: 0, hostile: 0, friendly: 0, neutral: 0 })
 
 function bump(c, row) {
   c.total += 1
-  if (row.type === 'Direct Reply') c.replies += 1
-  else if (row.type === 'Retweet') c.retweets += 1
+  if (row.type === 'Reply') c.replies += 1
+  else if (row.type === 'Repost') c.reposts += 1
   else c.mentions += 1
   const s = (row.sentiment || 'Neutral').toLowerCase()
   c[s in c ? s : 'neutral'] += 1

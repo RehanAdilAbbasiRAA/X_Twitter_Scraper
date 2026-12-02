@@ -14,10 +14,10 @@ function Row({ rank, e, users, showSentiment, onOpen }) {
         <button type="button" className="top__name" onClick={() => onOpen?.(e.username)} title="Open profile">@{e.username}</button>
         <small>{u.name && u.name !== e.username ? u.name : ' '}</small>
       </div>
-      <div className="top__nums" title="replies / mentions / retweets">
-        {e.replies > 0 && <span>{e.replies} rep</span>}
-        {e.mentions > 0 && <span>{e.mentions} men</span>}
-        {e.retweets > 0 && <span>{e.retweets} rt</span>}
+      <div className="top__nums" title="replies, mentions and reposts with this account">
+        {e.replies > 0 && <span>{e.replies} {e.replies > 1 ? 'replies' : 'reply'}</span>}
+        {e.mentions > 0 && <span>{e.mentions} {e.mentions > 1 ? 'mentions' : 'mention'}</span>}
+        {e.reposts > 0 && <span>{e.reposts} {e.reposts > 1 ? 'reposts' : 'repost'}</span>}
       </div>
       {showSentiment && <span className={`top__dot top__dot--${e.dominant}`} title={`${e.hostile} hostile / ${e.friendly} friendly / ${e.neutral} neutral`} />}
       <CopyButton text={`@${e.username}`} title="Copy @handle" />
@@ -48,7 +48,7 @@ export default function TopInteractors({ data, topN, onTopNChange, showSentiment
 
       {empty ? (
         <p className="top__empty">
-          No third-party interactors in this result. Tick <b>Replies</b> (or Retweets / Target's own activity) and run again.
+          No third-party interactors in this result. Tick <b>Replies</b> (or Reposts / Target's own actions) and run again.
         </p>
       ) : (
         <div className="top__grid">

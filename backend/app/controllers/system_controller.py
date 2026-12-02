@@ -28,11 +28,13 @@ class SystemController:
                 "default_limit": self.s.scrape["default_limit"],
                 "max_limit": self.s.scrape["max_limit"],
                 "max_replies_per_post": self.s.scrape["max_replies_per_post"],
-                "max_replies_max_posts": self.s.scrape["max_replies_max_posts"],
                 "max_users_per_request": self.s.scrape["max_users_per_request"],
-                "pair_search_limit": self.s.scrape["pair_search_limit"],
+                "est_base_seconds": self.s.scrape["est_base_seconds"],
+                "est_page_seconds": self.s.scrape["est_page_seconds"],
+                "est_page_size": self.s.scrape["est_page_size"],
             },
             "features": self.s.features,
+            "queue": {"poll_seconds": self.s.queue["poll_seconds"], "max_waiting": self.s.queue["max_waiting"]},
             "cache": {"enabled": self.cache.enabled, "ttl_seconds": self.s.cache_ttl, "replies_ttl_seconds": self.s.cache["replies_ttl_seconds"]},
         }
 

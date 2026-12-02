@@ -8,6 +8,7 @@ export default function useAppConfig() {
     ollama: { model: 'llama3.2', enabled: true },
     features: DEFAULT_FEATURES,
     scrape: DEFAULT_SCRAPE_LIMITS,
+    queue: { poll_seconds: 3 },
   })
 
   useEffect(() => {

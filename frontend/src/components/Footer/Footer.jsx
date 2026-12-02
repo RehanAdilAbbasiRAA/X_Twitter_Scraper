@@ -10,9 +10,9 @@ export default function Footer({ data }) {
       </div>
       {c && (
         <div className="footer__stats">
-          <span title="Served from MongoDB"><i className="fa-solid fa-database" /> {c.cached_calls} cached</span>
-          <span title="Requests sent to X"><i className="fa-solid fa-cloud-arrow-down" /> {c.live_calls} live</span>
-          {c.new_posts > 0 && <span><i className="fa-solid fa-plus" /> {c.new_posts} new posts</span>}
+          <span title="Read from saved data in MongoDB"><i className="fa-solid fa-database" /> {c.cached_calls} reused from MongoDB</span>
+          <span title="New requests sent to X in the last run"><i className="fa-solid fa-cloud-arrow-down" /> {c.live_calls} new requests to X</span>
+          {c.new_posts > 0 && <span><i className="fa-solid fa-plus" /> {c.new_posts} new posts found</span>}
         </div>
       )}
       <div className="footer__muted">© {new Date().getFullYear()} · for research use</div>

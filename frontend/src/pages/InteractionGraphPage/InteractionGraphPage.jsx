@@ -1,11 +1,11 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import EmptyState from '../../components/EmptyState/EmptyState.jsx'
 import ErrorBanner from '../../components/ErrorBanner/ErrorBanner.jsx'
 import Footer from '../../components/Footer/Footer.jsx'
 import Header from '../../components/Header/Header.jsx'
 import InteractionDetail from '../../components/InteractionDetail/InteractionDetail.jsx'
 import InteractionLogs from '../../components/InteractionLogs/InteractionLogs.jsx'
-import LoadingState from '../../components/LoadingState/LoadingState.jsx'
+import QueueStatus from '../../components/QueueStatus/QueueStatus.jsx'
 import NetworkGraph from '../../components/NetworkGraph/NetworkGraph.jsx'
 import Notices from '../../components/Notices/Notices.jsx'
 import ProfilePopup from '../../components/ProfilePopup/ProfilePopup.jsx'
@@ -16,17 +16,18 @@ import StatsCards from '../../components/StatsCards/StatsCards.jsx'
 import TopInteractors from '../../components/TopInteractors/TopInteractors.jsx'
 import { effectiveOptions } from '../../config/options.js'
 import { SECTIONS } from '../../config/sections.js'
-import useAnalysis from '../../hooks/useAnalysis.js'
+import useJob from '../../hooks/useJob.js'
 import useAppConfig from '../../hooks/useAppConfig.js'
 import useLogFilters from '../../hooks/useLogFilters.js'
 import useOllamaInspector from '../../hooks/useOllamaInspector.js'
 import usePagination from '../../hooks/usePagination.js'
 import useQueryPlan from '../../hooks/useQueryPlan.js'
 import {
-  DEFAULT_HANDLES, DEFAULT_OPTIONS, DEFAULT_PAIR_LIMIT, DEFAULT_POST_LIMIT, DEFAULT_REPLIES_PER_POST, DEFAULT_REPLIES_POSTS,
+  DEFAULT_HANDLES, DEFAULT_OPTIONS, DEFAULT_POST_LIMIT, DEFAULT_REPLIES_PER_POST,
   DEFAULT_TOP_N, PAGE_SIZES,
 } from '../../utils/constants.js'
 import { pairRows } from '../../utils/describe.js'
+import { groupByPost } from '../../utils/groupByPost.js'
 import { computeStats, filterByDirection, filterByHandles } from '../../utils/stats.js'
 import { validateQuery } from '../../utils/validate.js'
 import './InteractionGraphPage.css'
@@ -36,15 +37,13 @@ export default function InteractionGraphPage() {
     handlesInput: DEFAULT_HANDLES,
     postLimit: DEFAULT_POST_LIMIT,
     repliesPerPost: DEFAULT_REPLIES_PER_POST,
-    repliesMaxPosts: DEFAULT_REPLIES_POSTS,
-    pairLimit: DEFAULT_PAIR_LIMIT,
     options: DEFAULT_OPTIONS,
   })
   const [topN, setTopN] = useState(DEFAULT_TOP_N)
 
   const config = useAppConfig()
   const features = config.features
-  const { data, loading, error, run } = useAnalysis()
+  const { data, job, busy, error, submitting, loading, run, resume, cancel, dismissBusy } = useJob(config.queue?.poll_seconds ?? 3)
   const inspector = useOllamaInspector()
   const [hiddenSources, setHiddenSources] = useState(new Set())
   const [direction, setDirection] = useState('')
@@ -69,6 +68,9 @@ export default function InteractionGraphPage() {
     return t.length < 2 ? [] : t.flatMap((a) => t.filter((b) => b !== a).map((b) => ({ value: `${a}>${b}`, label: `@${a} → @${b}` })))
   }, [data])
   const pager = usePagination(logRows, PAGE_SIZES[0])
+  const [logMode, setLogMode] = useState('posts')  // 'posts' = comments grouped under each post, 'flat' = one row per interaction
+  const grouped = useMemo(() => groupByPost(logRows, data?.posts), [logRows, data])
+  const groupPager = usePagination(grouped, PAGE_SIZES[0])
 
   const showInLogs = useCallback((handles) => {
     setLogHandles(handles)
@@ -94,8 +96,6 @@ export default function InteractionGraphPage() {
     handles: validation.handles.join(','),
     limit: form.postLimit,
     repliesPerPost: form.repliesPerPost,
-    repliesMaxPosts: Math.min(form.repliesMaxPosts, form.postLimit),
-    pairLimit: form.pairLimit,
     options: opts,
   }
   const plan = useQueryPlan(apiParams, SECTIONS.planPreview && validation.errors.length === 0)
@@ -103,15 +103,18 @@ export default function InteractionGraphPage() {
   const handleAnalyze = async () => {
     if (validation.errors.length) return
     setEdgePair(null); setProfileFor(null); setLogHandles([]); setHiddenSources(new Set()); setDirection('')
-    const json = await run(apiParams)
-    if (json?.interactions?.length) inspector.select(json.interactions[0])
+    await run(apiParams)  // queued on the server; the result arrives in `data` when it is ready
   }
+  useEffect(() => {
+    if (data?.interactions?.length) inspector.select(data.interactions[0])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data])
 
   // log filters: only types that exist in this result
   const logFilters = ['ALL']
-  if (stats.replies) logFilters.push('DIRECT REPLY')
+  if (stats.replies) logFilters.push('REPLY')
   if (stats.mentions) logFilters.push('MENTION')
-  if (stats.retweets) logFilters.push('RETWEET')
+  if (stats.reposts) logFilters.push('REPOST')
   if (features.sentiment) logFilters.push('HOSTILE', 'FRIENDLY')
   const activeFilter = logFilters.includes(logs.filter) ? logs.filter : 'ALL'
 
@@ -134,8 +137,8 @@ export default function InteractionGraphPage() {
 
       <ErrorBanner message={error} />
       {!loading && <Notices items={serverNotices} />}
-      {!data && !loading && !error && <EmptyState />}
-      {loading && <LoadingState />}
+      <QueueStatus job={job} busy={busy} submitting={submitting} onCancel={cancel} onResume={resume} onDismissBusy={dismissBusy} />
+      {!data && !loading && !error && !busy && <EmptyState />}
 
       {data && !loading && (
         <>
@@ -184,6 +187,9 @@ export default function InteractionGraphPage() {
           {SECTIONS.logs && features.interaction_logs && (
             <InteractionLogs
               pager={pager}
+              mode={logMode}
+              onModeChange={setLogMode}
+              groupPager={groupPager}
               selectedItem={inspector.selectedItem}
               onSelect={inspector.select}
               handles={logHandles}

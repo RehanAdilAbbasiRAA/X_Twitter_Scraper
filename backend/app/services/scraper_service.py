@@ -29,6 +29,7 @@ class ScraperService:
         self.api: API | None = None
         self.semaphore = asyncio.Semaphore(1)  # serialize twscrape requests
         self._tmp: str | None = None
+        self.last_error = ""
 
     # ---------- lifecycle ----------
     async def start(self) -> None:
@@ -40,6 +41,17 @@ class ScraperService:
             await self._sync_accounts()
         except Exception as exc:  # noqa: BLE001
             log.error("accounts sync failed: %s", exc)
+
+    def explain_error(self) -> str:
+        """Plain-English reason for the last failed X call."""
+        e = self.last_error
+        if "rate limit" in e or "429" in e or "no account available" in e:
+            return "X is rate-limiting our accounts right now."
+        if "not found" in e or "404" in e:
+            return "X could not find it (deleted or private)."
+        if "401" in e or "403" in e or "unauthor" in e or "forbidden" in e or "suspend" in e or "locked" in e:
+            return "the scraper account was refused by X (expired cookies or locked)."
+        return "X did not answer."
 
     async def stop(self) -> None:
         if self._tmp:
@@ -122,6 +134,7 @@ class ScraperService:
                     return result, True
                 except Exception as exc:  # noqa: BLE001
                     err = str(exc).lower()
+                    self.last_error = err
                     log.warning("%s failed (attempt %s): %s", label, attempt + 1, exc)
                     if "rate limit" in err or "429" in err or "no account available" in err:
                         log.warning("rate limit - cooling down %ss", self.cfg["rate_limit_cooldown_sec"])

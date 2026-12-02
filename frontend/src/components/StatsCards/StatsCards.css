@@ -17,3 +17,4 @@
 .stats__pill--hostile { background: rgba(244, 63, 94, 0.2); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.3); }
 .stats__pill--friendly { background: rgba(16, 185, 129, 0.2); color: var(--emerald-soft); border: 1px solid rgba(16, 185, 129, 0.3); }
 
+.stats__fail { color: var(--amber); }

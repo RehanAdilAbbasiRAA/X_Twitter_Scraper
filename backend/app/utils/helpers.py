@@ -104,9 +104,9 @@ def tweet_to_dict(tweet) -> dict:
 def classify_interaction(tweet: dict, recipient: str) -> str:
     """For `from:a @b` search hits."""
     if tweet.get("reply_to") == recipient:
-        return "Direct Reply"
+        return "Reply"
     if "RT @" in tweet["text"]:
-        return "Retweet"
+        return "Repost"
     return "Mention"
 
 

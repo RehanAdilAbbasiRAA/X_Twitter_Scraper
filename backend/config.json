@@ -11,14 +11,12 @@
     "default_limit": 100,
     "max_limit": 1000,
     "max_replies_per_post": 1000,
-    "max_replies_max_posts": 100,
     "max_top_n": 50,
     "max_users_per_request": 10,
-    "replies_max_posts": 10,
-    "pair_search_limit": 100,
     "topup_posts": 20,
-    "est_seconds_light": 6,
-    "est_seconds_thread": 14
+    "est_base_seconds": 4,
+    "est_page_seconds": 2,
+    "est_page_size": 20
   },
   "features": {
     "replies": true,
@@ -47,5 +45,32 @@
     "profile_ttl_seconds": 604800,
     "replies_ttl_seconds": 604800,
     "query_ttl_seconds": 604800
+  },
+  "queue": {
+    "max_running": 1,
+    "max_waiting": 2,
+    "result_ttl_seconds": 3600,
+    "poll_seconds": 3,
+    "stance_buffer_seconds": 20,
+    "min_remaining_seconds": 15,
+    "messages": {
+      "busy": "The server is busy: {running} request running and {waiting} waiting. Please come back in about {eta} minutes and send your request again.",
+      "queued": "You are in the queue. Your number is {ticket}. Keep it: you can close this page and come back later.",
+      "ahead_next": "You are next in line.",
+      "ahead_one": "1 request is ahead of you.",
+      "ahead_many": "{n} requests are ahead of you.",
+      "behind_one": "1 more person is waiting after you.",
+      "behind_many": "{n} more people are waiting after you.",
+      "start_in": "Your request should start in about {eta} minutes.",
+      "running": "Your request is running now. About {eta} minutes left. Data is being saved in MongoDB.",
+      "running_soon": "Your request is running now and should finish in under a minute.",
+      "instant": "Everything needed is already saved, loading instantly.",
+      "done": "Finished.",
+      "cancelled": "Your request was removed from the queue.",
+      "failed": "Something went wrong: {reason} You can try again.",
+      "not_found": "Queue number {ticket} was not found. Results are kept {ttl_min} minutes, so it may have expired. Run the search again: saved data makes it fast.",
+      "rate_limit": "X is limiting our scraping accounts right now. Please try again in about 15 minutes.",
+      "no_accounts": "No scraping accounts are available on the server. Please tell the administrator."
+    }
   }
 }

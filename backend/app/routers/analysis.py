@@ -4,6 +4,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query
 
 from app.controllers.analysis_controller import AnalysisController, get_analysis_controller
+from app.controllers.jobs_controller import JobsController, get_jobs_controller
 from app.schemas.models import AnalysisOptions
 from app.utils.helpers import parse_handles
 
@@ -36,10 +37,10 @@ def analysis_options(
     )
 
 
-@router.get("/analyze", summary="Interaction graph (MongoDB cache first, then scrape)")
+@router.get("/analyze", summary="Interaction graph. Goes through the queue and waits (UI uses POST /jobs instead)")
 async def analyze(opts: AnalysisOptions = Depends(analysis_options),
-                  ctl: AnalysisController = Depends(get_analysis_controller)):
-    return await ctl.analyze(opts)
+                  jobs: JobsController = Depends(get_jobs_controller)):
+    return await jobs.analyze_and_wait(opts)
 
 
 @router.get("/plan", summary="Estimate X calls for a request (spends nothing)")

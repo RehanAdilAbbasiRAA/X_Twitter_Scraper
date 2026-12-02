@@ -2,10 +2,12 @@ import { Fragment, useState } from 'react'
 import { describe, originalPostUrl, sentimentNote } from '../../utils/describe.js'
 import CopyButton from '../CopyButton/CopyButton.jsx'
 import Pagination from '../Pagination/Pagination.jsx'
+import PostThreads from '../PostThreads/PostThreads.jsx'
+import '../PostThreads/PostThreads.css'
 import './InteractionLogs.css'
 
 const typeClass = (type) =>
-  type === 'Direct Reply' ? 'logs__chip--reply' : type === 'Retweet' ? 'logs__chip--friendly' : 'logs__chip--other'
+  type === 'Reply' ? 'logs__chip--reply' : type === 'Repost' ? 'logs__chip--friendly' : 'logs__chip--other'
 const sentimentClass = (s) =>
   s === 'Hostile' ? 'logs__chip--hostile' : s === 'Friendly' ? 'logs__chip--friendly' : 'logs__chip--neutral'
 const keyOf = (i) => `${i.id}-${i.sender}-${i.recipient}-${i.type}`
@@ -17,6 +19,7 @@ export default function InteractionLogs({
   filters, showSentiment = true,
   handles = [], onClearHandles, onPickHandle,
   directions = [], direction = '', onDirectionChange,
+  mode = 'posts', onModeChange, groupPager,
 }) {
   const [open, setOpen] = useState(null)
   const cols = showSentiment ? 8 : 7
@@ -25,8 +28,13 @@ export default function InteractionLogs({
     <section className="logs glass-card" id="logs">
       <div className="logs__toolbar">
         <h3 className="logs__title">
-          <i className="fa-solid fa-filter" /> Network Interaction Logs ({pager.total}) — click a row to read it in full
+          <i className="fa-solid fa-filter" /> Network Interaction Logs ({pager.total})
+          {mode === 'posts' ? ` in ${groupPager.total} posts: click a post to see what happened under it` : ' - click a row to read it in full'}
         </h3>
+        <div className="logs__mode">
+          <button className={mode === 'posts' ? 'on' : ''} onClick={() => onModeChange('posts')}>By post</button>
+          <button className={mode === 'flat' ? 'on' : ''} onClick={() => onModeChange('flat')}>Flat list</button>
+        </div>
         <div className="logs__controls">
           <input
             className="logs__search"
@@ -58,7 +66,14 @@ export default function InteractionLogs({
         </div>
       )}
 
-      <div className="logs__scroll">
+      {mode === 'posts' && (
+        <>
+          <PostThreads pager={groupPager} showSentiment={showSentiment} onPickHandle={onPickHandle} />
+          <Pagination pager={groupPager} />
+        </>
+      )}
+
+      {mode === 'flat' && <div className="logs__scroll">
         <table className="logs__table">
           <thead>
             <tr>
@@ -120,8 +135,8 @@ export default function InteractionLogs({
             {!pager.total && <tr><td colSpan={cols} className="logs__empty">No rows match this filter.</td></tr>}
           </tbody>
         </table>
-      </div>
-      <Pagination pager={pager} />
+      </div>}
+      {mode === 'flat' && <Pagination pager={pager} />}
     </section>
   )
 }

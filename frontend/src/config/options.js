@@ -10,23 +10,23 @@
 export const OPTION_DEFS = [
   {
     key: 'includeTimeline', show: true, default: true, group: 'source',
-    label: "Target's own activity (mentions / replies / reposts)",
-    hint: 'Free: read from the target posts already scraped. No extra X calls.',
+    label: "Target's own actions (mentions, replies, reposts)",
+    hint: 'What the target itself did in its recent activity: who it mentioned, replied to or reposted. Free, no extra requests.',
   },
   {
     key: 'fetchReplies', show: true, default: true, group: 'source', feature: 'replies',
-    label: 'Replies (who commented on the posts)',
-    hint: 'Slower: 1+ X call per post. Controls below limit how many comments are read.',
+    label: "Replies: who commented under the target's posts",
+    hint: 'Reads the comments under each of the target\'s recent posts (newest post first; posts without comments are skipped). You choose how many comments per post.',
   },
   {
     key: 'fetchRetweeters', show: true, default: false, group: 'source', feature: 'retweeters',
-    label: 'Retweets (who reposted the posts)',
-    hint: 'Extra calls per post.',
+    label: "Reposts: who reposted the target's posts",
+    hint: 'Lists the accounts that reposted each recent post (newest first). Slower.',
   },
   {
     key: 'pairSearch', show: true, default: true, group: 'source', feature: 'pair_search',
-    label: 'Direct A \u2194 B search',
-    hint: 'Search what each target wrote to the other. Needs 2+ handles.',
+    label: 'Direct A \u2194 B: tweets between the targets',
+    hint: 'Searches X for tweets A wrote to B (replies, mentions, reposts) and B to A, newest first, up to the same number as "Recent activity". Needs 2+ handles.',
   },
   {
     key: 'withSentiment', show: true, default: true, group: 'analysis', feature: 'sentiment',
@@ -35,13 +35,13 @@ export const OPTION_DEFS = [
   },
   {
     key: 'cacheOnly', show: true, default: false, group: 'cache', warn: true,
-    label: 'Cache only (no X calls)',
-    hint: 'Free: reads MongoDB only. Missing data stays empty.',
+    label: 'Saved data only (no X requests)',
+    hint: 'Free: reads MongoDB only. Anything not saved yet stays empty.',
   },
   {
     key: 'refresh', show: true, default: false, group: 'cache', warn: true,
     label: 'Force refresh',
-    hint: 'Ignore MongoDB and scrape everything again (expensive).',
+    hint: 'Ignore saved data and read everything from X again (slow).',
   },
 ]
 

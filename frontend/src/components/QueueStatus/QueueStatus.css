@@ -1,0 +1,17 @@
+.qs { padding: 20px; display: flex; flex-direction: column; gap: 10px; border-color: rgba(56, 189, 248, 0.45); }
+.qs--busy { border-color: rgba(251, 191, 36, 0.5); }
+.qs h3 { margin: 0; font-size: 15px; color: var(--text-strong); display: flex; gap: 8px; align-items: center; }
+.qs--busy h3 i { color: var(--amber); }
+.qs--queued h3 i, .qs--running h3 i { color: var(--sky); }
+.qs__msg { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text); }
+.qs__small { margin: 0; font-size: 12px; color: var(--text-muted); }
+.qs__ticket { font-size: 13px; color: var(--text-muted); display: flex; gap: 8px; align-items: center; }
+.qs__ticket b { font-size: 20px; letter-spacing: 0.12em; color: var(--sky); }
+.qs__bar { height: 6px; border-radius: 999px; background: #1e293b; overflow: hidden; }
+.qs__bar div { height: 100%; background: var(--sky-strong); transition: width 1s; }
+.qs__btn { align-self: flex-start; background: var(--sky-strong); color: #020617; border: none; border-radius: 8px; padding: 6px 14px; font-weight: 700; font-size: 12px; cursor: pointer; font-family: inherit; }
+.qs__btn--ghost { background: transparent; color: var(--text); border: 1px solid var(--border-strong); }
+.qs-lookup { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: var(--text-muted); }
+.qs-lookup input { background: #0f172a; border: 1px solid var(--border-strong); border-radius: 8px; padding: 6px 10px; color: var(--text-strong); width: 120px; text-transform: uppercase; letter-spacing: 0.1em; font-family: inherit; }
+.qs-lookup button { background: transparent; color: var(--sky); border: 1px solid var(--border-strong); border-radius: 8px; padding: 6px 12px; cursor: pointer; font-family: inherit; }
+.qs-lookup button:disabled { opacity: 0.4; cursor: not-allowed; }

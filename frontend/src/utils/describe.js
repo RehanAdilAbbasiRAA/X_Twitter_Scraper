@@ -2,8 +2,8 @@
 export function describe(r) {
   const a = `@${r.sender}`
   const b = `@${r.recipient}`
-  if (r.type === 'Retweet') return `${a} reposted (retweeted) a post written by ${b}.`
-  if (r.type === 'Direct Reply') {
+  if (r.type === 'Repost') return `${a} reposted a post written by ${b}.`
+  if (r.type === 'Reply') {
     return r.post_id && r.post_id !== r.id
       ? `${a} commented under a post by ${b}.`
       : `${a} replied to a tweet by ${b}.`
@@ -21,7 +21,7 @@ export function originalPostUrl(r) {
 }
 
 export const sentimentNote = (r) =>
-  r.type === 'Retweet' ? 'Reposts carry no stance of their own.' : `Stance toward @${r.recipient}: ${r.sentiment}.`
+  r.type === 'Repost' ? 'Reposts carry no stance of their own.' : `Stance toward @${r.recipient}: ${r.sentiment}.`
 
 export const pairRows = (interactions, a, b) =>
   interactions.filter((r) => (r.sender === a && r.recipient === b) || (r.sender === b && r.recipient === a))

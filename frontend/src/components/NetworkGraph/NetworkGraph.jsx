@@ -118,7 +118,7 @@ export default function NetworkGraph({ data, topN, onNodeClick, onEdgeClick }) {
         x, y,
         lines: [
           `@${ed.a} \u2194 @${ed.b}`,
-          `${ed.total} total: ${ed.replies} replies, ${ed.mentions} mentions, ${ed.retweets} retweets`,
+          `${ed.total} total: ${ed.replies} replies, ${ed.mentions} mentions, ${ed.reposts} reposts`,
           `${ed.hostile} hostile / ${ed.friendly} friendly / ${ed.neutral} neutral`,
           'Click: explain these interactions',
         ],

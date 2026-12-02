@@ -1,17 +1,18 @@
 import Notices from '../Notices/Notices.jsx'
 import { visibleOptions } from '../../config/options.js'
-import { PAIR_LIMIT_OPTIONS, POST_LIMIT_OPTIONS, REPLIES_PER_POST_OPTIONS, REPLIES_POSTS_OPTIONS } from '../../utils/constants.js'
+import { POST_LIMIT_OPTIONS, REPLIES_PER_POST_OPTIONS } from '../../utils/constants.js'
+import { formatDuration } from '../../utils/format.js'
 import './QueryForm.css'
 
 const capped = (list, max) => list.filter((o) => o.value <= max)
 
 export default function QueryForm({
-  form, onChange,                 // form = { handlesInput, postLimit, repliesPerPost, repliesMaxPosts, options }
+  form, onChange,                 // form = { handlesInput, postLimit, repliesPerPost, options }
   features, scrape, handleCount,
   validation, plan, showPlan = true,
   loading, onSubmit,
 }) {
-  const { handlesInput, postLimit, repliesPerPost, repliesMaxPosts, options } = form
+  const { handlesInput, postLimit, repliesPerPost, options } = form
   const set = (patch) => onChange({ ...form, ...patch })
 
   const toggle = (key) => (e) => {
@@ -24,12 +25,12 @@ export default function QueryForm({
 
   const defs = visibleOptions(features)
   const groups = [
-    ['Collect', defs.filter((d) => d.group === 'source')],
+    ['What to collect', defs.filter((d) => d.group === 'source')],
     ['Analysis', defs.filter((d) => d.group === 'analysis')],
-    ['Cache', defs.filter((d) => d.group === 'cache')],
+    ['Saved data', defs.filter((d) => d.group === 'cache')],
   ].filter(([, list]) => list.length)
 
-  const disabledReason = (d) => (d.key === 'pairSearch' && handleCount < 2 ? 'Needs 2+ handles' : '')
+  const disabledReason = (d) => (d.key === 'pairSearch' && handleCount < 2 ? 'needs 2+ handles' : '')
 
   const notices = [
     ...validation.errors.map((text) => ({ level: 'error', text })),
@@ -57,7 +58,7 @@ export default function QueryForm({
         </div>
 
         <div className="query__field query__field--limit">
-          <label className="query__label">Timeline items per user</label>
+          <label className="query__label">Recent activity per account</label>
           <select className="query__select" value={postLimit} onChange={(e) => set({ postLimit: Number(e.target.value) })}>
             {capped(POST_LIMIT_OPTIONS, scrape.max_limit).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
@@ -71,6 +72,11 @@ export default function QueryForm({
         </div>
       </form>
 
+      <p className="query__note">
+        <b>Recent activity</b> = the newest {postLimit} items of each account: its own posts, reposts and replies, newest first.
+        Everything below works inside these same {postLimit} items (and Direct A↔B reads up to {postLimit} tweets each way).
+      </p>
+
       <div className="query__groups">
         {groups.map(([title, list]) => (
           <div key={title} className="query__group">
@@ -78,9 +84,12 @@ export default function QueryForm({
             {list.map((d) => {
               const why = disabledReason(d)
               return (
-                <label key={d.key} className={`query__option ${d.warn ? 'query__option--warn' : ''} ${why ? 'query__option--off' : ''}`} title={why || d.hint}>
+                <label key={d.key} className={`query__option ${d.warn ? 'query__option--warn' : ''} ${why ? 'query__option--off' : ''}`}>
                   <input type="checkbox" checked={!!options[d.key] && !why} disabled={!!why} onChange={toggle(d.key)} />
-                  <span>{d.label}{why && <em> ({why})</em>}</span>
+                  <span>
+                    {d.label}{why && <em> ({why})</em>}
+                    <small>{d.hint}</small>
+                  </span>
                 </label>
               )
             })}
@@ -88,35 +97,17 @@ export default function QueryForm({
         ))}
       </div>
 
-      {options.pairSearch && handleCount >= 2 && features.pair_search !== false && (
-        <div className="query__sub">
-          <div className="query__field">
-            <label className="query__label">Direct A ↔ B: tweets read each way</label>
-            <select className="query__select query__select--sm" value={form.pairLimit} onChange={(e) => set({ pairLimit: Number(e.target.value) })}>
-              {capped(PAIR_LIMIT_OPTIONS, scrape.max_limit).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          </div>
-          <p className="query__note">Independent of "Timeline items": this search looks at ALL their tweets, not only the recent ones scraped above.</p>
-        </div>
-      )}
-
       {options.fetchReplies && features.replies !== false && (
         <div className="query__sub">
           <div className="query__field">
-            <label className="query__label">Comments read per post (stop and go to next post)</label>
+            <label className="query__label">Comments to read under each post</label>
             <select className="query__select query__select--sm" value={repliesPerPost} onChange={(e) => set({ repliesPerPost: Number(e.target.value) })}>
               {capped(REPLIES_PER_POST_OPTIONS, scrape.max_replies_per_post).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
           </div>
-          <div className="query__field">
-            <label className="query__label">Check comments on (most-replied posts first)</label>
-            <select className="query__select query__select--sm" value={repliesMaxPosts} onChange={(e) => set({ repliesMaxPosts: Number(e.target.value) })}>
-              {capped(REPLIES_POSTS_OPTIONS, scrape.max_replies_max_posts).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          </div>
           <p className="query__note">
-            Worst case {(repliesPerPost * Math.min(repliesMaxPosts, postLimit)).toLocaleString()} comments per user.
-            Each post is read once, saved in MongoDB, and never re-read until the cache expires.
+            Comments are read under your {postLimit} newest items, newest post first, then it moves to the next post.
+            Each post is saved in MongoDB and not read again until the saved copy gets old.
           </p>
         </div>
       )}
@@ -124,11 +115,11 @@ export default function QueryForm({
       <Notices items={notices} />
 
       {showPlan && plan && validation.errors.length === 0 && (
-        <div className="query__plan">
-          <i className="fa-solid fa-gauge-high" />{' '}
+        <div className={`query__plan ${plan.estimated_calls === 0 ? '' : 'query__plan--wait'}`}>
+          <i className={`fa-solid ${plan.estimated_calls === 0 ? 'fa-bolt' : 'fa-clock'}`} />{' '}
           {plan.estimated_calls === 0
-            ? 'Everything is in MongoDB: 0 X calls needed.'
-            : `Needs about ${plan.estimated_calls} X call${plan.estimated_calls > 1 ? 's' : ''} (about ${plan.estimated_seconds >= 90 ? `${Math.round(plan.estimated_seconds / 60)} min` : `${plan.estimated_seconds}s`}, X speed varies; Ollama stance adds more). The rest comes from MongoDB.`}
+            ? 'Everything is already saved: the result will load instantly.'
+            : `This will take ${formatDuration(plan.estimated_seconds)}, plus a little time for stance analysis. Please wait. The data is saved in MongoDB, so the next run is instant.`}
         </div>
       )}
     </section>

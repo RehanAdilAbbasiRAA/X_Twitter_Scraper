@@ -3,12 +3,12 @@ from collections import Counter, defaultdict
 
 from app.utils.helpers import avatar_proxy_url
 
-TYPE_KEY = {"Direct Reply": "replies", "Mention": "mentions", "Retweet": "retweets"}
+TYPE_KEY = {"Reply": "replies", "Mention": "mentions", "Repost": "reposts"}
 MAX_COMMON = 15
 
 
 def _new_counts() -> dict:
-    return {"total": 0, "replies": 0, "mentions": 0, "retweets": 0, "hostile": 0, "friendly": 0, "neutral": 0}
+    return {"total": 0, "replies": 0, "mentions": 0, "reposts": 0, "hostile": 0, "friendly": 0, "neutral": 0}
 
 
 def _bump(counts: dict, row: dict) -> None:
@@ -31,9 +31,9 @@ def summarize(rows: list[dict]) -> dict:
     sent = Counter(r["sentiment"] for r in rows)
     return {
         "total": len(rows),
-        "replies": types.get("Direct Reply", 0),
+        "replies": types.get("Reply", 0),
         "mentions": types.get("Mention", 0),
-        "retweets": types.get("Retweet", 0),
+        "reposts": types.get("Repost", 0),
         "hostile": sent.get("Hostile", 0),
         "friendly": sent.get("Friendly", 0),
         "neutral": sent.get("Neutral", 0),
@@ -70,7 +70,7 @@ def build_graph(rows: list[dict], targets: list[str], profiles: dict, users: dic
         for t in targets:
             for u, c in inter[t].items():
                 agg = common_counts.setdefault(u, {**_new_counts(), "targets": []})
-                for k in ("total", "replies", "mentions", "retweets", "hostile", "friendly", "neutral"):
+                for k in ("total", "replies", "mentions", "reposts", "hostile", "friendly", "neutral"):
                     agg[k] += c[k]
                 agg["targets"].append(t)
         common_counts = {u: c for u, c in common_counts.items() if len(c["targets"]) >= 2}

@@ -2,6 +2,10 @@
 import asyncio
 import json
 import logging
+import os
+import shutil
+import subprocess
+from urllib.parse import urlparse
 
 import httpx
 from ollama import AsyncClient
@@ -45,19 +49,54 @@ class OllamaService:
         return self.model if (self.enabled and use_llm) else "keyword"
 
     # ---------- startup ----------
+    async def _fetch_installed(self) -> dict:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            res = await client.get(f"{self.cfg['host'].rstrip('/')}/api/tags")
+            res.raise_for_status()
+            return {m.get("name", ""): m.get("capabilities") or [] for m in res.json().get("models", [])}
+
+    async def _auto_start(self) -> bool:
+        """Ollama not answering: start `ollama serve` ourselves (config ollama.auto_start) and wait for it."""
+        exe = shutil.which("ollama")
+        if not exe:
+            log.warning("auto_start: the `ollama` command was not found. Install Ollama from https://ollama.com/download")
+            return False
+        env = dict(os.environ)
+        env["OLLAMA_HOST"] = urlparse(self.cfg["host"]).netloc or "127.0.0.1:11434"  # listen exactly where config says
+        log.info("Ollama is not running: starting `ollama serve` on %s ...", env["OLLAMA_HOST"])
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        try:
+            subprocess.Popen([exe, "serve"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             creationflags=flags)
+        except OSError as exc:
+            log.warning("auto_start failed: %s", exc)
+            return False
+        for _ in range(int(self.cfg["start_wait_seconds"])):
+            await asyncio.sleep(1)
+            try:
+                await self._fetch_installed()
+                return True
+            except Exception:  # noqa: BLE001
+                continue
+        log.warning("auto_start: Ollama did not answer within %ss", self.cfg["start_wait_seconds"])
+        return False
+
     async def resolve_model(self) -> None:
         """Keep configured model if installed, else fall back to an installed one."""
         if not self.enabled:
             return
         try:
-            async with httpx.AsyncClient(timeout=5.0) as client:
-                res = await client.get(f"{self.cfg['host'].rstrip('/')}/api/tags")
-                res.raise_for_status()
-                models = res.json().get("models", [])
-                installed = {m.get("name", ""): m.get("capabilities") or [] for m in models}
+            installed = await self._fetch_installed()
         except Exception as exc:  # noqa: BLE001
-            log.warning("cannot reach Ollama at %s (%s). Keyword fallback in use.", self.cfg["host"], exc)
-            return
+            installed = None
+            if self.cfg["auto_start"] and await self._auto_start():
+                try:
+                    installed = await self._fetch_installed()
+                except Exception as exc2:  # noqa: BLE001
+                    exc = exc2
+            if installed is None:
+                log.warning("cannot reach Ollama at %s (%s). Keyword fallback in use.", self.cfg["host"], exc)
+                return
 
         if not installed:
             log.warning("no Ollama models installed. Run: ollama pull llama3.2")

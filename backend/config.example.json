@@ -1,7 +1,7 @@
 {
   "cors_origins": [
     "http://localhost:5173",
-    "http://127.0.0.1:5173"
+    "http://192.168.0.101:5173"
   ],
   "scrape": {
     "db_file": "data/twscrape.db",
@@ -28,14 +28,14 @@
   },
   "ollama": {
     "enabled": true,
-    "host": "http://localhost:11434",
+    "host": "http://192.168.0.101:11434",
     "model": "llama3.2",
     "max_parallel": 3,
     "timeout_sec": 300,
     "keep_alive": "30m"
   },
   "mongo": {
-    "uri": "mongodb://localhost:27017",
+    "uri": "mongodb://192.168.0.101:27017",
     "db": "x_interaction_graph"
   },
   "cache": {

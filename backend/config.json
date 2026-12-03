@@ -1,7 +1,7 @@
 {
   "cors_origins": [
     "http://localhost:5173",
-    "http://127.0.0.1:5173"
+    "http://192.168.0.101:5173"
   ],
   "scrape": {
     "request_delay_min": 1.2,
@@ -12,7 +12,7 @@
     "max_limit": 1000,
     "max_replies_per_post": 1000,
     "max_top_n": 50,
-    "max_users_per_request": 10,
+    "max_users_per_request": 5,
     "topup_posts": 20,
     "est_base_seconds": 4,
     "est_page_seconds": 2,
@@ -34,7 +34,9 @@
     "model": "llama3.2",
     "max_parallel": 3,
     "timeout_sec": 300,
-    "keep_alive": "30m"
+    "keep_alive": "30m",
+    "auto_start": true,
+    "start_wait_seconds": 20
   },
   "mongo": {
     "uri": "mongodb://localhost:27017",

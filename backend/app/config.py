@@ -27,7 +27,8 @@ REQUIRED = {
               "min_remaining_seconds", "messages"],
     "features": ["replies", "retweeters", "pair_search", "sentiment", "ollama_inspector", "interactors",
                  "stats_cards", "interaction_logs"],
-    "ollama": ["enabled", "host", "model", "max_parallel", "timeout_sec", "keep_alive"],
+    "ollama": ["enabled", "host", "model", "max_parallel", "timeout_sec", "keep_alive", "auto_start",
+               "start_wait_seconds"],
     "mongo": ["uri", "db"],
     "cache": ["ttl_seconds", "profile_ttl_seconds", "replies_ttl_seconds", "query_ttl_seconds"],
 }

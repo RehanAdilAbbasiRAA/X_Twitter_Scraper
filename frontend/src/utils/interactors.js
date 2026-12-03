@@ -21,8 +21,9 @@ export function dominant(c) {
   return 'neutral'
 }
 
-export function computeInteractors(interactions, targets, topN) {
-  const tset = new Set(targets)
+export function computeInteractors(interactions, targets, topN, exclude = []) {
+  // exclude: accounts that are never interactors (all targets, even hidden ones)
+  const tset = new Set([...targets, ...exclude])
   const per = Object.fromEntries(targets.map((t) => [t, new Map()]))
   for (const r of interactions) {
     if (r.sender === r.recipient) continue
@@ -62,8 +63,9 @@ export function computeInteractors(interactions, targets, topN) {
 }
 
 /** Nodes = targets + their top-N interactors (+ common). Edges = aggregated interactions between shown nodes. */
-export function buildGraphModel(interactions, targets, topN, users = {}) {
-  const { top, common } = computeInteractors(interactions, targets, topN)
+export function buildGraphModel(interactions, targets, topN, users = {}, opts = {}) {
+  const { commonOnly = false, exclude = targets } = opts
+  const { top, common } = computeInteractors(interactions, targets, topN, exclude)
   const tset = new Set(targets)
   const ids = [...targets]
   const anchors = {}
@@ -71,7 +73,8 @@ export function buildGraphModel(interactions, targets, topN, users = {}) {
     if (!tset.has(u) && !ids.includes(u)) ids.push(u)
     if (!tset.has(u)) (anchors[u] ||= new Set()).add(t)
   }
-  targets.forEach((t) => top[t].forEach((e) => add(e.username, t)))
+  const commonNames = new Set(common.map((c) => c.username))
+  targets.forEach((t) => top[t].forEach((e) => { if (!commonOnly || commonNames.has(e.username)) add(e.username, t) }))
   common.forEach((c) => c.targets.forEach((t) => add(c.username, t)))
   const shown = new Set(ids)
 

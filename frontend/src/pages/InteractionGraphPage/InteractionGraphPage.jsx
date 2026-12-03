@@ -16,6 +16,7 @@ import StatsCards from '../../components/StatsCards/StatsCards.jsx'
 import TopInteractors from '../../components/TopInteractors/TopInteractors.jsx'
 import { effectiveOptions } from '../../config/options.js'
 import { SECTIONS } from '../../config/sections.js'
+import useFullscreen from '../../hooks/useFullscreen.js'
 import useJob from '../../hooks/useJob.js'
 import useAppConfig from '../../hooks/useAppConfig.js'
 import useLogFilters from '../../hooks/useLogFilters.js'
@@ -42,6 +43,7 @@ export default function InteractionGraphPage() {
   const [topN, setTopN] = useState(DEFAULT_TOP_N)
 
   const config = useAppConfig()
+  const fs = useFullscreen()
   const features = config.features
   const { data, job, busy, error, submitting, loading, run, resume, cancel, dismissBusy } = useJob(config.queue?.poll_seconds ?? 3)
   const inspector = useOllamaInspector()
@@ -73,17 +75,21 @@ export default function InteractionGraphPage() {
   const groupPager = usePagination(grouped, PAGE_SIZES[0])
 
   const showInLogs = useCallback((handles) => {
+    const wasFull = fs.full
+    fs.exit()  // leave full screen first, the logs are on the normal page
     setLogHandles(handles)
     logs.setFilter('ALL')
     logs.setSearchTerm('')
     setProfileFor(null)
-    setTimeout(() => document.getElementById('logs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
-  }, [logs])
+    setEdgePair(null)
+    setTimeout(() => document.getElementById('logs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), wasFull ? 350 : 60)
+  }, [logs, fs])
   const showPair = useCallback((a, b) => {
     setProfileFor(null)
     setEdgePair([a, b])
-    setTimeout(() => document.getElementById('pair-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
-  }, [])
+    // in full screen the details open in a drawer on the left, so there is nothing to scroll to
+    if (!fs.full) setTimeout(() => document.getElementById('pair-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }, [fs.full])
   const stats = useMemo(() => computeStats(interactions), [interactions])
 
   // what is really sent: hidden / server-disabled options are forced off
@@ -156,7 +162,7 @@ export default function InteractionGraphPage() {
           {SECTIONS.graph && (
             <div className="ig-page__main">
               <div className={`ig-page__graph ${SECTIONS.inspector && features.ollama_inspector ? '' : 'ig-page__graph--full'}`}>
-                <NetworkGraph data={viewData} topN={topN} onNodeClick={setProfileFor} onEdgeClick={showPair} />
+                <NetworkGraph data={viewData} topN={topN} onNodeClick={setProfileFor} onEdgeClick={showPair} full={fs.full} onToggleFull={fs.toggle} />
               </div>
               {SECTIONS.inspector && features.ollama_inspector && (
                 <div className="ig-page__inspector">
@@ -173,7 +179,7 @@ export default function InteractionGraphPage() {
           )}
 
           {edgePair && (
-            <div id="pair-detail">
+            <div id="pair-detail" className={fs.full ? 'drawer-left' : ''}>
               <InteractionDetail
                 a={edgePair[0]} b={edgePair[1]}
                 rows={pairRows(view, edgePair[0], edgePair[1])}

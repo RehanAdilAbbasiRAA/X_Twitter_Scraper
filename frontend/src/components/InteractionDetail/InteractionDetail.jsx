@@ -4,7 +4,7 @@ import CopyButton from '../CopyButton/CopyButton.jsx'
 import './InteractionDetail.css'
 
 /** Everything that happened between two accounts, each one explained, with the full tweet text. */
-export default function InteractionDetail({ a, b, rows, showSentiment = true, onClose, onShowInLogs }) {
+export default function InteractionDetail({ a, b, rows, showSentiment = true, onClose, onShowInLogs, inDrawer = false }) {
   const [dir, setDir] = useState('')
   const ab = rows.filter((r) => r.sender === a).length
   const ba = rows.filter((r) => r.sender === b).length
@@ -21,11 +21,14 @@ export default function InteractionDetail({ a, b, rows, showSentiment = true, on
             {count('Reply')} replies · {count('Mention')} mentions · {count('Repost')} reposts
           </p>
         </div>
+        <button className="idet__x" onClick={onClose} aria-label="Close" title="Close"><i className="fa-solid fa-xmark" /></button>
+      </div>
+
+      {!inDrawer && (
         <div className="idet__actions">
           <button className="idet__btn" onClick={() => onShowInLogs([a, b])}><i className="fa-solid fa-table-list" /> Open in logs</button>
-          <button className="idet__btn idet__btn--ghost" onClick={onClose}><i className="fa-solid fa-xmark" /> Close</button>
         </div>
-      </div>
+      )}
 
       <div className="idet__tabs">
         <button className={dir === '' ? 'on' : ''} onClick={() => setDir('')}>Both ways ({rows.length})</button>

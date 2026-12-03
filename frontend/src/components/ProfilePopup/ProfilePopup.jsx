@@ -8,7 +8,7 @@ import './ProfilePopup.css'
 const fmt = (n) => (typeof n === 'number' ? n.toLocaleString() : '-')
 
 /** Click a node: stored profile + how this account interacts with each target. */
-export default function ProfilePopup({ username, data, onClose, onShowPair, onShowInLogs }) {
+export default function ProfilePopup({ username, data, onClose, onShowPair, onShowInLogs, onLoaded, onAddHandle, addBlocked = '', itemsPerHandle = 0 }) {
   const [profile, setProfile] = useState(data.profiles?.[username] || null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -23,13 +23,18 @@ export default function ProfilePopup({ username, data, onClose, onShowPair, onSh
   const load = async () => {
     setBusy(true)
     setErr('')
-    try { setProfile(await fetchProfile(username)) } catch (e) { setErr(e.message) } finally { setBusy(false) }
+    try {
+      const p = await fetchProfile(username)
+      setProfile(p)
+      onLoaded?.(username, p)  // the graph node gets its photo; the profile is cached on the server too
+    } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
 
   const others = data.targets.filter((t) => t !== username)
   const rows = others.map((t) => ({ t, n: pairRows(data.interactions, username, t).length })).filter((r) => r.n > 0)
   const total = data.interactions.filter((r) => r.sender === username || r.recipient === username).length
-  const avatar = profile?.avatar ? apiUrl(data.avatars?.[username] || user.avatar) : apiUrl(user.avatar)
+  const isTarget = data.targets.includes(username)
+  const avatar = apiUrl(profile?.avatar_url || data.avatars?.[username] || user.avatar)
 
   return (
     <div className="pp__backdrop" onClick={onClose}>
@@ -80,6 +85,15 @@ export default function ProfilePopup({ username, data, onClose, onShowPair, onSh
             </ul>
           )}
         </div>
+
+        {!isTarget && (
+          <div className="pp__add">
+            <button className="pp__btn pp__btn--add" onClick={() => onAddHandle(username)} disabled={!!addBlocked}>
+              <i className="fa-solid fa-user-plus" /> Analyze @{username} as a new handle
+            </button>
+            <small>{addBlocked || `Reads its newest ${itemsPerHandle} items with the same settings, adds it to the graph and keeps everything already collected.`}</small>
+          </div>
+        )}
 
         <div className="pp__actions">
           <button className="pp__btn" onClick={() => onShowInLogs([username])}><i className="fa-solid fa-table-list" /> Show only this account in logs</button>

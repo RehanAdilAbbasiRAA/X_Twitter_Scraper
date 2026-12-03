@@ -1,3 +1,5 @@
+import { stanceLabel } from '../config/stance.js'
+
 /** Plain-English explanation of one interaction row + links to the real tweets. */
 export function describe(r) {
   const a = `@${r.sender}`
@@ -21,7 +23,7 @@ export function originalPostUrl(r) {
 }
 
 export const sentimentNote = (r) =>
-  r.type === 'Repost' ? 'Reposts carry no stance of their own.' : `Stance toward @${r.recipient}: ${r.sentiment}.`
+  r.type === 'Repost' ? 'Reposts carry no tone of their own.' : `Tone toward @${r.recipient}: ${stanceLabel(r.sentiment)}.`
 
 export const pairRows = (interactions, a, b) =>
   interactions.filter((r) => (r.sender === a && r.recipient === b) || (r.sender === b && r.recipient === a))

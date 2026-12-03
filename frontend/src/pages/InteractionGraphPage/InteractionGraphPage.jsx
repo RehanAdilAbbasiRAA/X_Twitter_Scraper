@@ -10,6 +10,7 @@ import NetworkGraph from '../../components/NetworkGraph/NetworkGraph.jsx'
 import Notices from '../../components/Notices/Notices.jsx'
 import ProfilePopup from '../../components/ProfilePopup/ProfilePopup.jsx'
 import OllamaInspector from '../../components/OllamaInspector/OllamaInspector.jsx'
+import RelationReport from '../../components/RelationReport/RelationReport.jsx'
 import ResultFilters from '../../components/ResultFilters/ResultFilters.jsx'
 import QueryForm from '../../components/QueryForm/QueryForm.jsx'
 import StatsCards from '../../components/StatsCards/StatsCards.jsx'
@@ -21,14 +22,16 @@ import useJob from '../../hooks/useJob.js'
 import useAppConfig from '../../hooks/useAppConfig.js'
 import useLogFilters from '../../hooks/useLogFilters.js'
 import useOllamaInspector from '../../hooks/useOllamaInspector.js'
+import useGraphFilters from '../../hooks/useGraphFilters.js'
 import usePagination from '../../hooks/usePagination.js'
 import useQueryPlan from '../../hooks/useQueryPlan.js'
 import {
   DEFAULT_HANDLES, DEFAULT_OPTIONS, DEFAULT_POST_LIMIT, DEFAULT_REPLIES_PER_POST,
-  DEFAULT_TOP_N, PAGE_SIZES,
+  PAGE_SIZES,
 } from '../../utils/constants.js'
 import { pairRows } from '../../utils/describe.js'
 import { groupByPost } from '../../utils/groupByPost.js'
+import { parseHandles } from '../../utils/handles.js'
 import { computeStats, filterByDirection, filterByHandles } from '../../utils/stats.js'
 import { validateQuery } from '../../utils/validate.js'
 import './InteractionGraphPage.css'
@@ -40,7 +43,6 @@ export default function InteractionGraphPage() {
     repliesPerPost: DEFAULT_REPLIES_PER_POST,
     options: DEFAULT_OPTIONS,
   })
-  const [topN, setTopN] = useState(DEFAULT_TOP_N)
 
   const config = useAppConfig()
   const fs = useFullscreen()
@@ -55,7 +57,17 @@ export default function InteractionGraphPage() {
     () => (data ? data.interactions.filter((r) => (r.sources || [r.source]).some((s) => !hiddenSources.has(s))) : []),
     [data, hiddenSources],
   )
-  const viewData = useMemo(() => (data ? { ...data, interactions: view } : null), [data, view])
+  const [loadedProfiles, setLoadedProfiles] = useState({})  // profiles fetched from a pop-up: photo appears on the node
+  const viewData = useMemo(() => {
+    if (!data) return null
+    const users = { ...(data.users || {}) }
+    Object.entries(loadedProfiles).forEach(([u, p]) => { users[u] = { ...users[u], name: p.name || users[u]?.name || u, avatar: p.avatar_url || users[u]?.avatar } })
+    return { ...data, interactions: view, users, profiles: { ...(data.profiles || {}), ...loadedProfiles } }
+  }, [data, view, loadedProfiles])
+  const gf = useGraphFilters(viewData)  // filters shared by graph, top interactors and the AI report
+  const topData = useMemo(() => (viewData ? { ...viewData, targets: gf.visible, interactions: gf.rows } : null), [viewData, gf.visible, gf.rows])
+  const [reportOpen, setReportOpen] = useState(false)
+  const [adding, setAdding] = useState('')
   const interactions = view
   const logs = useLogFilters(interactions)
   const [logHandles, setLogHandles] = useState([])
@@ -108,9 +120,27 @@ export default function InteractionGraphPage() {
 
   const handleAnalyze = async () => {
     if (validation.errors.length) return
-    setEdgePair(null); setProfileFor(null); setLogHandles([]); setHiddenSources(new Set()); setDirection('')
+    setEdgePair(null); setProfileFor(null); setLogHandles([]); setHiddenSources(new Set()); setDirection(''); setAdding(''); gf.reset()
     await run(apiParams)  // queued on the server; the result arrives in `data` when it is ready
   }
+  const maxHandles = config.scrape.max_users_per_request
+  const addHandle = async (username) => {
+    const current = data ? data.targets : validation.handles
+    if (current.includes(username) || current.length >= maxHandles) return
+    const next = [...current, username]
+    fs.exit()
+    setForm((f0) => ({ ...f0, handlesInput: next.join(', ') }))
+    setProfileFor(null); setEdgePair(null); setLogHandles([]); setAdding(username)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    await run({ ...apiParams, handles: next.join(',') })
+  }
+  const addBlocked = (username) => {
+    const count = data ? data.targets.length : validation.handles.length
+    if (count >= maxHandles) return `Maximum ${maxHandles} handles. Hide one in the filters, or start a new search without it.`
+    if (loading) return 'Please wait, a search is running.'
+    return ''
+  }
+
   useEffect(() => {
     if (data?.interactions?.length) inspector.select(data.interactions[0])
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -143,6 +173,11 @@ export default function InteractionGraphPage() {
 
       <ErrorBanner message={error} />
       {!loading && <Notices items={serverNotices} />}
+      {adding && loading && (
+        <div className="ig-page__adding glass-card">
+          <i className="fa-solid fa-user-plus" /> Adding <b>@{adding}</b> as a handle: reading its newest {form.postLimit} items. Handles you already collected are reused from MongoDB, so this only takes as long as the new one. Please wait.
+        </div>
+      )}
       <QueueStatus job={job} busy={busy} submitting={submitting} onCancel={cancel} onResume={resume} onDismissBusy={dismissBusy} />
       {!data && !loading && !error && !busy && <EmptyState />}
 
@@ -156,13 +191,13 @@ export default function InteractionGraphPage() {
           )}
 
           {SECTIONS.topInteractors && features.interactors && (
-            <TopInteractors data={viewData} topN={topN} onTopNChange={setTopN} showSentiment={features.sentiment} onOpen={setProfileFor} />
+            <TopInteractors data={topData} topN={gf.topN} onTopNChange={gf.setTopN} showSentiment={features.sentiment} onOpen={setProfileFor} exclude={gf.allTargets} min={gf.minInteractions} commonOnly={gf.commonOnly} />
           )}
 
           {SECTIONS.graph && (
             <div className="ig-page__main">
               <div className={`ig-page__graph ${SECTIONS.inspector && features.ollama_inspector ? '' : 'ig-page__graph--full'}`}>
-                <NetworkGraph data={viewData} topN={topN} onNodeClick={setProfileFor} onEdgeClick={showPair} full={fs.full} onToggleFull={fs.toggle} />
+                <NetworkGraph data={viewData} filters={gf} onNodeClick={setProfileFor} onEdgeClick={showPair} full={fs.full} onToggleFull={fs.toggle} onReport={() => setReportOpen(true)} />
               </div>
               {SECTIONS.inspector && features.ollama_inspector && (
                 <div className="ig-page__inspector">
@@ -179,11 +214,12 @@ export default function InteractionGraphPage() {
           )}
 
           {edgePair && (
-            <div id="pair-detail" className={fs.full ? 'drawer-left' : ''}>
+            <div id="pair-detail" className={fs.full ? 'drawer-right' : ''}>
               <InteractionDetail
                 a={edgePair[0]} b={edgePair[1]}
                 rows={pairRows(view, edgePair[0], edgePair[1])}
                 showSentiment={features.sentiment}
+                inDrawer={fs.full}
                 onClose={() => setEdgePair(null)}
                 onShowInLogs={showInLogs}
               />
@@ -221,7 +257,15 @@ export default function InteractionGraphPage() {
           onClose={() => setProfileFor(null)}
           onShowPair={showPair}
           onShowInLogs={showInLogs}
+          onLoaded={(u, p) => setLoadedProfiles((prev) => ({ ...prev, [u]: p }))}
+          onAddHandle={addHandle}
+          addBlocked={addBlocked(profileFor)}
+          itemsPerHandle={form.postLimit}
         />
+      )}
+
+      {reportOpen && viewData && (
+        <RelationReport rows={gf.rows} handles={gf.visible} onClose={() => setReportOpen(false)} />
       )}
 
       {SECTIONS.footer && <Footer data={data} />}

@@ -74,5 +74,8 @@
       "rate_limit": "X is limiting our scraping accounts right now. Please try again in about 15 minutes.",
       "no_accounts": "No scraping accounts are available on the server. Please tell the administrator."
     }
-  }
+  },
+  "report": { "max_pending": 3, "samples_per_direction": 12, "cache_seconds": 3600,
+             "busy_message": "The report generator is busy right now. Please try again in a minute or two." }
+
 }

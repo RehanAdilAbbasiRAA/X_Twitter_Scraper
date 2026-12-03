@@ -18,3 +18,22 @@
 .stats__pill--friendly { background: rgba(16, 185, 129, 0.2); color: var(--emerald-soft); border: 1px solid rgba(16, 185, 129, 0.3); }
 
 .stats__fail { color: var(--amber); }
+.stats__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.stats__chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--sky-soft); background: rgba(14, 165, 233, 0.08); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 999px; padding: 2px 10px 2px 3px; }
+.stats__chip img { width: 20px; height: 20px; border-radius: 50%; background: #1e293b; object-fit: cover; }
+.stats__table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.stats__table th { text-align: right; font-weight: 600; color: var(--text-muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; padding: 4px 6px; border-bottom: 1px solid var(--divider); }
+.stats__table td { text-align: right; padding: 5px 6px; color: var(--text); border-bottom: 1px solid rgba(30, 41, 59, 0.6); font-variant-numeric: tabular-nums; }
+.stats__table th:first-child, .stats__table td:first-child { text-align: left; color: var(--text-strong); font-weight: 600; }
+.stats__table b { color: var(--sky-soft); }
+.stats__boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stats__box { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px; border-radius: 10px; border: 1px solid; background: transparent; cursor: pointer; font-family: inherit; transition: transform 0.15s, box-shadow 0.15s; }
+.stats__box:not(:disabled):hover { transform: translateY(-2px); }
+.stats__box:disabled { cursor: default; }
+.stats__box b { font-size: 24px; font-weight: 800; line-height: 1.1; }
+.stats__box span { font-size: 11px; font-weight: 600; }
+.stats__box--hostile { color: var(--rose-soft); background: rgba(244, 63, 94, 0.12); border-color: rgba(244, 63, 94, 0.45); }
+.stats__box--hostile:hover { box-shadow: 0 0 16px rgba(244, 63, 94, 0.25); }
+.stats__box--friendly { color: var(--emerald-soft); background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.45); }
+.stats__box--friendly:hover { box-shadow: 0 0 16px rgba(16, 185, 129, 0.25); }
+.stats__box--neutral { color: var(--sky-soft); background: rgba(14, 165, 233, 0.12); border-color: rgba(56, 189, 248, 0.4); }

@@ -3,6 +3,8 @@ import { colorOf, edgeGeom, radiusOf } from './graph.js'
 
 const AMBER = '#fbbf24'
 
+const hueOf = (id) => { let h = 7; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 360; return h }
+
 function pill(ctx, x, y, w, h, r) {
   ctx.beginPath()
   ctx.moveTo(x + r, y)
@@ -19,7 +21,6 @@ function pill(ctx, x, y, w, h, r) {
  * state = { hoverNode, hoverEdge, images }
  */
 export function paint(ctx, { width, height, model, pos, allTargets, state, resolveUrl, scale = 1 }) {
-  ctx.clearRect(0, 0, width, height)
   const focus = state.hoverNode
   const linked = new Set()
   if (focus) model.edges.forEach((e) => { if (e.a === focus) linked.add(e.b); if (e.b === focus) linked.add(e.a) })
@@ -98,13 +99,15 @@ export function paint(ctx, { width, height, model, pos, allTargets, state, resol
     if (img && img.complete && img.naturalWidth) {
       ctx.drawImage(img, p.x - r, p.y - r, r * 2, r * 2)
     } else {
+      // no photo: a soft coloured badge with the first two letters (colour is stable per account)
+      const hue = hueOf(n.id)
       const grad = ctx.createLinearGradient(p.x - r, p.y - r, p.x + r, p.y + r)
-      grad.addColorStop(0, '#1e293b')
-      grad.addColorStop(1, '#0f172a')
+      grad.addColorStop(0, `hsl(${hue}, 62%, ${isT ? 46 : 42}%)`)
+      grad.addColorStop(1, `hsl(${(hue + 40) % 360}, 58%, 24%)`)
       ctx.fillStyle = grad
       ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2)
-      ctx.fillStyle = ring
-      ctx.font = `bold ${Math.round(r * 0.62)}px system-ui, sans-serif`
+      ctx.fillStyle = 'rgba(255,255,255,0.95)'
+      ctx.font = `700 ${Math.round(r * 0.66)}px system-ui, sans-serif`
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       ctx.fillText(n.id.substring(0, 2).toUpperCase(), p.x, p.y + 1)
@@ -118,6 +121,22 @@ export function paint(ctx, { width, height, model, pos, allTargets, state, resol
     if (isT || n.common) { ctx.shadowColor = ring; ctx.shadowBlur = 14 }
     ctx.stroke()
     ctx.shadowBlur = 0
+
+    // small count badge on people (how many interactions are drawn on their links)
+    if (!isT && n.total > 0 && (!crowded || n.id === focus || linked.has(n.id))) {
+      const bx = p.x + r * 0.78
+      const by = p.y - r * 0.78
+      const txt = String(n.total)
+      const bw = Math.max(15, 8 + txt.length * 6)
+      pill(ctx, bx - bw / 2, by - 8, bw, 16, 8)
+      ctx.fillStyle = ring === AMBER ? AMBER : '#0ea5e9'
+      ctx.fill()
+      ctx.fillStyle = '#020617'
+      ctx.font = 'bold 9.5px system-ui, sans-serif'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(txt, bx, by + 0.5)
+    }
 
     // label: always for handles; for the rest only when there is room or the node is in focus
     const showLabel = isT || !crowded || n.id === focus || linked.has(n.id)

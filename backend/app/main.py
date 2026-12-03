@@ -10,12 +10,14 @@ from app.config import get_settings
 from app.controllers.analysis_controller import AnalysisController
 from app.controllers.system_controller import SystemController
 from app.db import Mongo, Usage, safe_uri
-from app.routers import analysis, cache as cache_routes, inspector, jobs, profiles, system
+from app.routers import analysis, cache as cache_routes, inspector, jobs, profiles, report, system
 from app.services.analysis_service import AnalysisService
 from app.services.cache_service import CacheService
 from app.services.ollama_service import OllamaService
 from app.controllers.jobs_controller import JobsController
+from app.controllers.report_controller import ReportController
 from app.services.queue_service import QueueService
+from app.services.report_service import ReportService
 from app.services.scraper_service import ScraperService
 
 FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
@@ -45,6 +47,7 @@ async def lifespan(app: FastAPI):
     jobs_controller.queue = queue
     app.state.jobs_controller = jobs_controller
     await queue.start()
+    app.state.report_controller = ReportController(s, ReportService(ollama, getattr(s, 'report', None)))
     app.state.system_controller = SystemController(s, scraper, ollama, cache, usage)
 
     log.info("ready | mongo=%s (%s) | ollama=%s @ %s",
@@ -79,6 +82,7 @@ async def health_alias():
 
 app.include_router(analysis.router)
 app.include_router(jobs.router)
+app.include_router(report.router)
 app.include_router(profiles.router)
 app.include_router(cache_routes.router)
 app.include_router(inspector.router)

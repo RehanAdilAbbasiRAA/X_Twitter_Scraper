@@ -8,3 +8,6 @@
   .ig-page__graph, .ig-page__inspector { grid-column: span 12; }
 }
 .ig-page__graph--full { grid-column: span 12; }
+.ig-page__adding { padding: 14px 18px; font-size: 13px; color: var(--text); border-color: rgba(168, 85, 247, 0.5); display: flex; gap: 10px; align-items: flex-start; line-height: 1.5; }
+.ig-page__adding i { color: var(--purple-soft); margin-top: 3px; }
+.ig-page__adding b { color: var(--text-strong); }

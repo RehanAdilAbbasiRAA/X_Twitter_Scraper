@@ -27,8 +27,7 @@ REQUIRED = {
               "min_remaining_seconds", "messages"],
     "features": ["replies", "retweeters", "pair_search", "sentiment", "ollama_inspector", "interactors",
                  "stats_cards", "interaction_logs"],
-    "ollama": ["enabled", "host", "model", "max_parallel", "timeout_sec", "keep_alive", "auto_start",
-               "start_wait_seconds"],
+    "ollama": ["enabled", "host", "model", "max_parallel", "timeout_sec", "keep_alive"],
     "mongo": ["uri", "db"],
     "cache": ["ttl_seconds", "profile_ttl_seconds", "replies_ttl_seconds", "query_ttl_seconds"],
 }
@@ -50,6 +49,7 @@ class Settings:
     cache: dict
     queue: dict
     accounts_path: Path
+    report: dict | None = None  # optional block, see report_service.py
 
     @property
     def cache_ttl(self) -> int:  # legacy name
@@ -85,4 +85,5 @@ def get_settings() -> Settings:
         cache=raw["cache"],
         queue=raw["queue"],
         accounts_path=ACCOUNTS_PATH,
+        report=raw.get("report"),
     )

@@ -28,3 +28,7 @@
 .idet__tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .idet__tabs button { background: #0f172a; color: var(--text-muted); border: 1px solid var(--border-strong); border-radius: 999px; padding: 4px 12px; font-size: 12px; cursor: pointer; font-family: inherit; }
 .idet__tabs button.on { color: var(--sky-soft); border-color: var(--sky-strong); background: rgba(14, 165, 233, 0.1); }
+.idet { position: relative; }
+.idet__head { padding-right: 44px; }
+.idet__x { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(145deg, #1e293b, #0b1220); border: 1px solid var(--border-strong); color: var(--text); font-size: 14px; cursor: pointer; transition: transform 0.2s, background 0.2s, border-color 0.2s, box-shadow 0.2s; z-index: 2; }
+.idet__x:hover { transform: rotate(90deg) scale(1.06); background: linear-gradient(145deg, rgba(244, 63, 94, 0.45), rgba(244, 63, 94, 0.15)); border-color: var(--rose); color: #fff; box-shadow: 0 0 14px rgba(244, 63, 94, 0.45); }

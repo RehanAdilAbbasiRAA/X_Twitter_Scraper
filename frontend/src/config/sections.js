@@ -3,7 +3,7 @@ export const SECTIONS = {
   statsCards: true,
   graph: true,
   topInteractors: true,
-  inspector: true,
+  inspector: false,  // old one-post Ollama box. The AI report (graph header) replaces it
   logs: true,
   planPreview: true,
   footer: true,

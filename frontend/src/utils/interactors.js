@@ -21,7 +21,7 @@ export function dominant(c) {
   return 'neutral'
 }
 
-export function computeInteractors(interactions, targets, topN, exclude = []) {
+export function computeInteractors(interactions, targets, topN, exclude = [], min = 1) {
   // exclude: accounts that are never interactors (all targets, even hidden ones)
   const tset = new Set([...targets, ...exclude])
   const per = Object.fromEntries(targets.map((t) => [t, new Map()]))
@@ -40,7 +40,7 @@ export function computeInteractors(interactions, targets, topN, exclude = []) {
   for (const t of targets) {
     all[t] = [...per[t].entries()].map(([username, c]) => ({ username, ...c, dominant: dominant(c) }))
       .sort((a, b) => b.total - a.total || a.username.localeCompare(b.username))
-    top[t] = all[t].slice(0, topN)
+    top[t] = all[t].filter((e) => e.total >= min).slice(0, topN)
   }
 
   // common = talks with 2+ targets (computed over everyone, not only the top-N)
@@ -55,7 +55,7 @@ export function computeInteractors(interactions, targets, topN, exclude = []) {
       }
     }
   }
-  const common = [...agg.values()].filter((a) => a.targets.length >= 2)
+  const common = [...agg.values()].filter((a) => a.targets.length >= 2 && a.total >= min)
     .map((a) => ({ ...a, dominant: dominant(a) }))
     .sort((a, b) => b.total - a.total).slice(0, Math.max(topN, 5))
 
@@ -64,8 +64,8 @@ export function computeInteractors(interactions, targets, topN, exclude = []) {
 
 /** Nodes = targets + their top-N interactors (+ common). Edges = aggregated interactions between shown nodes. */
 export function buildGraphModel(interactions, targets, topN, users = {}, opts = {}) {
-  const { commonOnly = false, exclude = targets } = opts
-  const { top, common } = computeInteractors(interactions, targets, topN, exclude)
+  const { commonOnly = false, exclude = targets, min = 1 } = opts
+  const { top, common } = computeInteractors(interactions, targets, topN, exclude, min)
   const tset = new Set(targets)
   const ids = [...targets]
   const anchors = {}

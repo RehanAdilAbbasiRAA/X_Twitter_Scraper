@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { describe } from '../../utils/describe.js'
+import { stanceLabel } from '../../config/stance.js'
 import CopyButton from '../CopyButton/CopyButton.jsx'
 import './PostThreads.css'
 
@@ -73,7 +74,7 @@ export default function PostThreads({ pager, showSentiment = true, onPickHandle 
                         <button className="pt__who" onClick={() => onPickHandle?.(r.sender)} title="Show only this account">@{r.sender}</button>
                         <CopyButton text={`@${r.sender}`} title="Copy @handle" />
                         <span className="pt__type">{g.pseudo ? `${r.type} → @${r.recipient}` : r.type === 'Repost' ? 'reposted this' : 'commented'}</span>
-                        {showSentiment && r.type !== 'Repost' && <span className={`pt__s ${sentClass(r.sentiment)}`}>{r.sentiment}</span>}
+                        {showSentiment && r.type !== 'Repost' && <span className={`pt__s ${sentClass(r.sentiment)}`}>{stanceLabel(r.sentiment)}</span>}
                         <a className="pt__view" href={r.tweet_url} target="_blank" rel="noopener noreferrer">View</a>
                       </div>
                       {r.type !== 'Repost' && <p className="pt__content">{r.content}</p>}

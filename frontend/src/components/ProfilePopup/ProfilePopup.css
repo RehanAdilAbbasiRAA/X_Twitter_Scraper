@@ -27,3 +27,7 @@
 .pp__btn { display: inline-flex; align-items: center; gap: 6px; background: var(--sky-strong); color: #020617; border: none; border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none; font-family: inherit; }
 .pp__btn:disabled { opacity: 0.6; cursor: wait; }
 .pp__btn--ghost { background: transparent; color: var(--text); border: 1px solid var(--border-strong); }
+.pp__add { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--divider); padding-top: 12px; }
+.pp__add small { color: var(--text-muted); font-size: 11px; line-height: 1.4; }
+.pp__btn--add { background: linear-gradient(135deg, #7c3aed, #0ea5e9); color: #fff; justify-content: center; }
+.pp__btn--add:disabled { opacity: 0.45; cursor: not-allowed; }

@@ -14,12 +14,12 @@ export const OPTION_DEFS = [
     hint: 'What the target itself did in its recent activity: who it mentioned, replied to or reposted. Free, no extra requests.',
   },
   {
-    key: 'fetchReplies', show: false, default: false, group: 'source', feature: 'replies',
+    key: 'fetchReplies', show: true, default: true, group: 'source', feature: 'replies',
     label: "Replies: who commented under the target's posts",
     hint: 'Reads the comments under each of the target\'s recent posts (newest post first; posts without comments are skipped). You choose how many comments per post.',
   },
   {
-    key: 'fetchRetweeters', show: false, default: false, group: 'source', feature: 'retweeters',
+    key: 'fetchRetweeters', show: true, default: false, group: 'source', feature: 'retweeters',
     label: "Reposts: who reposted the target's posts",
     hint: 'Lists the accounts that reposted each recent post (newest first). Slower.',
   },

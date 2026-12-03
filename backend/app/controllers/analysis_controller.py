@@ -8,7 +8,7 @@ from app.services.analysis_service import AnalysisService
 from app.services.cache_service import CacheService
 from app.services.ollama_service import OllamaService, OllamaUnavailable
 from app.services.scraper_service import ScraperService
-from app.utils.helpers import normalize_handle, parse_handles
+from app.utils.helpers import avatar_proxy_url, normalize_handle, parse_handles
 
 log = logging.getLogger(__name__)
 
@@ -73,7 +73,7 @@ class AnalysisController:
         profile = await self.analysis.get_profile(u, refresh, False, stats)
         if not profile:
             raise HTTPException(404, "; ".join(stats["warnings"]) or f"@{u} not found")
-        return {**profile, "cached": stats["live_calls"] == 0}
+        return {**profile, "avatar_url": avatar_proxy_url(profile.get("avatar", ""), u), "cached": stats["live_calls"] == 0}
 
     async def ollama_analyze(self, body: OllamaRequest) -> dict:
         if not self.s.features["ollama_inspector"]:

@@ -1,5 +1,6 @@
 import { Fragment, useState } from 'react'
 import { describe, originalPostUrl, sentimentNote } from '../../utils/describe.js'
+import { stanceLabel } from '../../config/stance.js'
 import CopyButton from '../CopyButton/CopyButton.jsx'
 import Pagination from '../Pagination/Pagination.jsx'
 import PostThreads from '../PostThreads/PostThreads.jsx'
@@ -104,7 +105,7 @@ export default function InteractionLogs({
                     </td>
                     <td><span className={`logs__chip ${typeClass(item.type)}`}>{item.type}</span></td>
                     <td className="logs__content">{item.content}</td>
-                    {showSentiment && <td><span className={`logs__chip ${sentimentClass(item.sentiment)}`}>{item.sentiment}</span></td>}
+                    {showSentiment && <td><span className={`logs__chip ${sentimentClass(item.sentiment)}`}>{stanceLabel(item.sentiment)}</span></td>}
                     <td className="logs__right" onClick={(e) => e.stopPropagation()}>
                       <a className="logs__view" href={item.tweet_url} target="_blank" rel="noopener noreferrer">
                         <span>View</span> <i className="fa-solid fa-arrow-up-right-from-square" />

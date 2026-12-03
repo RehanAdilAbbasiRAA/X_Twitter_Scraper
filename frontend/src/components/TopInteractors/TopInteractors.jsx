@@ -27,8 +27,8 @@ function Row({ rank, e, users, showSentiment, onOpen }) {
 }
 
 /** Read-only view of data already fetched. Changing top-N = 0 requests. */
-export default function TopInteractors({ data, topN, onTopNChange, showSentiment = true, onOpen }) {
-  const { top, common, totalInteractors } = computeInteractors(data.interactions, data.targets, topN)
+export default function TopInteractors({ data, topN, onTopNChange, showSentiment = true, onOpen, exclude = [], min = 1, commonOnly = false }) {
+  const { top, common, totalInteractors } = computeInteractors(data.interactions, data.targets, topN, exclude, min)
   const empty = data.targets.every((t) => !top[t].length)
 
   return (
@@ -36,7 +36,7 @@ export default function TopInteractors({ data, topN, onTopNChange, showSentiment
       <div className="top__head">
         <div>
           <h3 className="top__title"><i className="fa-solid fa-ranking-star" /> Top Interactors</h3>
-          <p className="top__sub">Who interacts most with each target (comments, mentions, reposts). Built from the data above, no new requests.</p>
+          <p className="top__sub">Who interacts most with each handle (comments, mentions, reposts). Uses the same filters as the graph{min > 1 ? ` (at least ${min} interactions)` : ''}. No new requests.</p>
         </div>
         <label className="top__pick">
           Show top
@@ -52,7 +52,7 @@ export default function TopInteractors({ data, topN, onTopNChange, showSentiment
         </p>
       ) : (
         <div className="top__grid">
-          {data.targets.map((t) => (
+          {!commonOnly && data.targets.map((t) => (
             <div key={t} className="top__col">
               <h4>@{t} <small>{totalInteractors[t]} interactors found</small></h4>
               <ol className="top__list">
